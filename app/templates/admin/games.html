@@ -1,0 +1,49 @@
+{% extends "admin/base.html" %}
+
+{% block content %}
+    <div class="manage-heading">
+        <h1>{{ title }}</h1>
+        <a class="manage-button" href="{{ url_for('admin_game_new').include_query_params(lang=lang) }}">{{ admin_text.add_game }}</a>
+    </div>
+    {% if message %}
+        <p class="manage-status" role="status">{{ message }}</p>
+    {% endif %}
+    {% if games %}
+        <div class="manage-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ admin_text.game }}</th>
+                        <th scope="col">{{ admin_text.price }}</th>
+                        <th scope="col">{{ admin_text.visibility }}</th>
+                        <th scope="col">{{ admin_text.actions }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for game, name in games %}
+                        <tr>
+                            <th scope="row">{{ name }}</th>
+                            <td>
+                                {% if game.promotional_price is not none %}
+                                    <del>{{ game.price }} PLN</del>
+                                    <strong>{{ game.promotional_price }} PLN</strong>
+                                {% else %}
+                                    {{ game.price }} PLN
+                                {% endif %}
+                            </td>
+                            <td>{{ admin_text.visible if game.is_visible else admin_text.hidden }}</td>
+                            <td class="manage-row-actions">
+                                <a href="{{ url_for('admin_game_edit', game_id=game.game_id).include_query_params(lang=lang) }}"
+                                   aria-label="{{ admin_text.edit }} {{ name }}">{{ admin_text.edit }}</a>
+                                <a href="{{ url_for('admin_game_confirm_delete', game_id=game.game_id).include_query_params(lang=lang) }}"
+                                   aria-label="{{ admin_text.delete }} {{ name }}">{{ admin_text.delete }}</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p>{{ admin_text.empty }}</p>
+    {% endif %}
+{% endblock %}

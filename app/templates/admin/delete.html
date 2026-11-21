@@ -1,0 +1,11 @@
+{% extends "admin/base.html" %}
+
+{% block content %}
+    <h1>{{ title }}</h1>
+    <p>{{ admin_text.confirm_delete.format(name=game_name) }}</p>
+    <form class="manage-actions" method="post"
+          action="{{ url_for('admin_game_delete', game_id=game.game_id).include_query_params(lang=lang) }}">
+        <button class="manage-button manage-danger" type="submit">{{ admin_text.delete_game }}</button>
+        <a href="{{ url_for('admin_games').include_query_params(lang=lang) }}">{{ admin_text.cancel }}</a>
+    </form>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <section class="welcome">
+        <h1>{{ text.catalog }}</h1>
+        <p>{{ text.intro }}</p>
+        <a class="btn browse-link" href="{{ url_for('catalog').include_query_params(lang=lang) }}">
+            {{ text.browse }}
+        </a>
+    </section>
+{% endblock %}

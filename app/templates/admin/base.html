@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} · Gaming CMS{% endblock %}
+
+{% block section_nav %}
+    <nav class="admin-nav" aria-label="{{ admin_text.sections }}">
+        {% for section in ('games', 'categories') %}
+            <a href="{{ url_for('admin_' ~ section).include_query_params(lang=lang) }}"
+               {% if admin_section == section %}aria-current="page"{% endif %}>{{ admin_text[section] }}</a>
+        {% endfor %}
+    </nav>
+{% endblock %}

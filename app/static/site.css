@@ -1,0 +1,361 @@
+body {
+    margin: 0;
+    background: #f5f6fb;
+    color: #202137;
+    font: 1rem/1.6 system-ui, sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+.page-width {
+    width: min(100% - 2rem, 68rem);
+    margin-inline: auto;
+    padding-inline: 0;
+}
+
+.site-header {
+    background: #fff;
+    border-bottom: 1px solid #dfe0eb;
+}
+
+.header-content, .site-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1rem;
+}
+
+.header-content {
+    justify-content: space-between;
+    padding-block: .8rem;
+}
+
+.site-header a {
+    color: #35365b;
+    text-decoration-thickness: .12em;
+    text-underline-offset: .2em;
+}
+
+.site-header a:not([aria-current]):not(:hover) {
+    text-decoration: none;
+}
+
+.site-brand, .site-header a[aria-current] {
+    font-weight: 700;
+}
+
+main {
+    padding-block: clamp(2rem, 6vw, 4.5rem);
+}
+
+h1 {
+    margin: 0 0 1.25rem;
+    font-size: clamp(2rem, 6vw, 3rem);
+    font-weight: 700;
+}
+
+.welcome {
+    padding: clamp(1.25rem, 6vw, 4rem);
+    border-radius: .9rem;
+    background: #242447;
+    color: #fff;
+}
+
+.welcome p {
+    margin: 0 0 1.5rem;
+}
+
+.browse-link {
+    display: inline-block;
+    padding: .65rem 1rem;
+    border-radius: .4rem;
+    background: #fff;
+    color: #242447;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.browse-link:hover, .browse-link:focus-visible {
+    background: #e5e3ff;
+    color: #242447;
+}
+
+.catalog-list, .catalog-filters {
+    max-width: 58rem;
+}
+
+.catalog-search {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: .6rem;
+    margin-bottom: 1rem;
+}
+
+.catalog-search-field {
+    flex: 1 1 16rem;
+    max-width: 23rem;
+}
+
+.catalog-search label {
+    display: block;
+    margin-bottom: .25rem;
+    font-weight: 600;
+}
+
+.catalog-search input {
+    display: block;
+    width: 100%;
+    padding: .5rem .65rem;
+    border: 1px solid #afb1c5;
+    border-radius: .4rem;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+}
+
+.catalog-list {
+    display: flex;
+    flex-direction: column;
+    gap: .85rem;
+}
+
+.game-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem 1.5rem;
+    padding: 1rem 1.2rem;
+    border: 1px solid #dfe0eb;
+    border-radius: .65rem;
+    background: #fff;
+}
+
+.game-details {
+    flex: 1 1 23rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.game-details h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.game-details p {
+    margin: .35rem 0 0;
+}
+
+.categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem;
+}
+
+.categories a {
+    margin-top: .55rem;
+    padding: .15rem .55rem;
+    border-radius: .35rem;
+    background: #efeff8;
+    color: #35365b;
+    font-size: .875rem;
+    text-decoration: none;
+}
+
+.categories a:hover, .categories a:focus-visible {
+    text-decoration: underline;
+}
+
+.game-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1rem;
+}
+
+.game-price {
+    margin: 0;
+}
+
+.game-price del {
+    margin-right: .3rem;
+    color: #55566e;
+}
+
+.admin-nav, .category-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-bottom: 1.25rem;
+}
+
+.admin-nav a, .category-filters a {
+    padding: .35rem .75rem;
+    border: 1px solid #dfe0eb;
+    border-radius: .4rem;
+    color: #35365b;
+    background: #fff;
+    text-decoration: none;
+}
+
+.admin-nav a:hover, .admin-nav a:focus-visible,
+.category-filters a:hover, .category-filters a:focus-visible {
+    border-color: #35365b;
+}
+
+.admin-nav a[aria-current], .category-filters a[aria-current] {
+    border-color: #35365b;
+    color: #fff;
+    background: #35365b;
+    font-weight: 600;
+}
+
+.manage-heading, .manage-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.manage-heading {
+    justify-content: space-between;
+    margin-bottom: 1rem;
+}
+
+.manage-heading h1 {
+    margin: 0;
+}
+
+.manage-actions {
+    margin-top: 1.25rem;
+}
+
+.manage-button {
+    display: inline-block;
+    border: 0;
+    border-radius: .4rem;
+    padding: .55rem .9rem;
+    background: #35365b;
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.manage-button:hover, .manage-button:focus-visible {
+    background: #242447;
+    color: #fff;
+}
+
+.manage-danger {
+    background: #a12836;
+}
+
+.manage-danger:hover, .manage-danger:focus-visible {
+    background: #841b28;
+}
+
+.manage-table {
+    overflow-x: auto;
+    background: #fff;
+    border: 1px solid #dfe0eb;
+    border-radius: .65rem;
+}
+
+.manage-table table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.manage-table th, .manage-table td {
+    padding: .75rem 1rem;
+    border-bottom: 1px solid #dfe0eb;
+}
+
+.manage-table tr:last-child > * {
+    border-bottom: 0;
+}
+
+.manage-table thead th {
+    background: #efeff8;
+}
+
+.manage-row-actions {
+    white-space: nowrap;
+}
+
+.manage-row-actions a + a {
+    margin-left: .75rem;
+}
+
+.manage-status, .manage-error {
+    padding: .75rem 1rem;
+    border-radius: .4rem;
+}
+
+.manage-status {
+    background: #eaf5ec;
+    color: #235238;
+}
+
+.manage-error {
+    background: #fbeaec;
+    color: #841b28;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+    gap: 1rem;
+}
+
+.manage-form fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 1rem;
+    border: 1px solid #dfe0eb;
+    border-radius: .65rem;
+    background: #fff;
+}
+
+.manage-form legend {
+    float: none;
+    width: auto;
+    margin: 0;
+    padding-inline: .3rem;
+    font-size: 1.125rem;
+    font-weight: 700;
+}
+
+.manage-form label {
+    display: block;
+    margin-bottom: .25rem;
+}
+
+.manage-form input:not([type="checkbox"]), .manage-form textarea {
+    display: block;
+    width: 100%;
+    margin-bottom: .75rem;
+    border: 1px solid #afb1c5;
+    border-radius: .35rem;
+    padding: .45rem .65rem;
+    color: inherit;
+    font: inherit;
+}
+
+.manage-form .check-field {
+    display: flex;
+    align-items: baseline;
+    gap: .55rem;
+    margin-bottom: .5rem;
+}
+
+.form-hint {
+    margin: 0 0 .75rem;
+    color: #55566e;
+}

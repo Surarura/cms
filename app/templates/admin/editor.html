@@ -1,0 +1,65 @@
+{% extends "admin/base.html" %}
+
+{% block content %}
+    <h1>{{ title }}</h1>
+    {% if error %}
+        <p class="manage-error" role="alert">{{ error }}</p>
+    {% endif %}
+    <form class="manage-form" method="post" action="{{ action }}">
+        <p class="form-hint">{{ admin_text.name_required }}</p>
+        <div class="form-grid">
+            {% for code in ('pl', 'en') %}
+                <fieldset>
+                    <legend>{{ admin_text['version_' ~ code] }}</legend>
+                    <label for="name_{{ code }}">{{ admin_text.name }} ({{ code | upper }})</label>
+                    <input id="name_{{ code }}" name="name_{{ code }}" type="text"
+                           maxlength="50" value="{{ values['name_' ~ code] }}">
+                    <label for="description_{{ code }}">{{ admin_text.description }} ({{ code | upper }})</label>
+                    <textarea id="description_{{ code }}" name="description_{{ code }}"
+                              rows="3">{{ values['description_' ~ code] }}</textarea>
+                </fieldset>
+            {% endfor %}
+            <fieldset>
+                <legend>{{ admin_text.prices }}</legend>
+                <label for="price">{{ admin_text.regular_price }} (PLN)</label>
+                <input id="price" name="price" type="text" inputmode="decimal"
+                       required value="{{ values.price }}">
+                <label for="promotional_price">{{ admin_text.promotional_price }} (PLN)</label>
+                <input id="promotional_price" name="promotional_price" type="text"
+                       inputmode="decimal" value="{{ values.promotional_price }}"
+                       aria-describedby="promotion-hint">
+                <p class="form-hint" id="promotion-hint">
+                    {{ admin_text.promotion_hint }}
+                </p>
+            </fieldset>
+            <fieldset>
+                <legend>{{ admin_text.categories }}</legend>
+                {% for id, label in categories %}
+                    <label class="check-field">
+                        <input type="checkbox" name="category_ids" value="{{ id }}"
+                               {% if id in values.category_ids %}checked{% endif %}>
+                        {{ label }}
+                    </label>
+                {% else %}
+                    <p class="form-hint">{{ admin_text.no_categories }}</p>
+                {% endfor %}
+            </fieldset>
+            <fieldset>
+                <legend>{{ admin_text.catalog_visibility }}</legend>
+                <label class="check-field">
+                    <input type="checkbox" name="is_visible" value="true"
+                           {% if values.is_visible %}checked{% endif %}>
+                    {{ admin_text.show_in_catalog }}
+                </label>
+                <label for="display_order">{{ admin_text.display_order }}</label>
+                <input id="display_order" name="display_order" type="number" step="1"
+                       value="{{ values.display_order }}">
+                <p class="form-hint">{{ admin_text.order_hint }}</p>
+            </fieldset>
+        </div>
+        <div class="manage-actions">
+            <button class="manage-button" type="submit">{{ admin_text.save }}</button>
+            <a href="{{ url_for('admin_games').include_query_params(lang=lang) }}">{{ admin_text.cancel }}</a>
+        </div>
+    </form>
+{% endblock %}

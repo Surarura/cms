@@ -1,0 +1,41 @@
+{% extends "admin/base.html" %}
+
+{% block content %}
+    <div class="manage-heading">
+        <h1>{{ title }}</h1>
+        <a class="manage-button" href="{{ url_for('admin_category_new').include_query_params(lang=lang) }}">{{ admin_text.add_category }}</a>
+    </div>
+    {% if message %}
+        <p class="manage-status" role="status">{{ message }}</p>
+    {% endif %}
+    {% if categories %}
+        <div class="manage-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ admin_text.name }}</th>
+                        <th scope="col">{{ admin_text.games }}</th>
+                        <th scope="col">{{ admin_text.actions }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for id, name, game_count in categories %}
+                        {% set label = name or (admin_text.category ~ ' #' ~ id) %}
+                        <tr>
+                            <th scope="row">{{ label }}</th>
+                            <td>{{ game_count }}</td>
+                            <td class="manage-row-actions">
+                                <a href="{{ url_for('admin_category_edit', category_id=id).include_query_params(lang=lang) }}"
+                                   aria-label="{{ admin_text.edit }} {{ label }}">{{ admin_text.edit }}</a>
+                                <a href="{{ url_for('admin_category_confirm_delete', category_id=id).include_query_params(lang=lang) }}"
+                                   aria-label="{{ admin_text.delete }} {{ label }}">{{ admin_text.delete }}</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p>{{ admin_text.empty_categories }}</p>
+    {% endif %}
+{% endblock %}

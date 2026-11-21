@@ -1,0 +1,17 @@
+{% extends "admin/base.html" %}
+
+{% block content %}
+    <h1>{{ title }}</h1>
+    {% if error %}
+        <p><strong>{{ category_name }}</strong></p>
+        <p class="manage-error" role="alert">{{ error }}</p>
+        <a href="{{ url_for('admin_categories').include_query_params(lang=lang) }}">{{ admin_text.cancel }}</a>
+    {% else %}
+        <p>{{ admin_text.confirm_delete_category.format(name=category_name) }}</p>
+        <form class="manage-actions" method="post"
+              action="{{ url_for('admin_category_delete', category_id=category_id).include_query_params(lang=lang) }}">
+            <button class="manage-button manage-danger" type="submit">{{ admin_text.delete_category }}</button>
+            <a href="{{ url_for('admin_categories').include_query_params(lang=lang) }}">{{ admin_text.cancel }}</a>
+        </form>
+    {% endif %}
+{% endblock %}

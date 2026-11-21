@@ -1,0 +1,24 @@
+{% extends "admin/base.html" %}
+
+{% block content %}
+    <h1>{{ title }}</h1>
+    {% if error %}
+        <p class="manage-error" role="alert">{{ error }}</p>
+    {% endif %}
+    <form class="manage-form" method="post" action="{{ action }}">
+        <div class="form-grid">
+            {% for code in ('pl', 'en') %}
+                <fieldset>
+                    <legend>{{ admin_text['version_' ~ code] }}</legend>
+                    <label for="name_{{ code }}">{{ admin_text.name }} ({{ code | upper }})</label>
+                    <input id="name_{{ code }}" name="name_{{ code }}" type="text"
+                           required maxlength="255" lang="{{ code }}" value="{{ names.get(code, '') }}">
+                </fieldset>
+            {% endfor %}
+        </div>
+        <div class="manage-actions">
+            <button class="manage-button" type="submit">{{ admin_text.save_category }}</button>
+            <a href="{{ url_for('admin_categories').include_query_params(lang=lang) }}">{{ admin_text.cancel }}</a>
+        </div>
+    </form>
+{% endblock %}

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{{ text[page] }} · Gaming CMS{% endblock %}</title>
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
+          integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX"
+          crossorigin="anonymous">
+    <link rel="stylesheet" href="{{ url_for('static', path='site.css') }}">
+</head>
+<body>
+    {% set nav = site_copy[lang] %}
+    <header class="site-header">
+        <div class="container page-width header-content">
+            <a class="site-brand" href="{{ url_for('home').include_query_params(lang=lang) }}">Gaming CMS</a>
+            <nav class="site-nav" aria-label="{{ nav.navigation }}">
+                {% set links = [('home', 'home'), ('catalog', 'catalog')] %}
+                {% if is_local(request) %}
+                    {% set links = links + [('admin_games', 'manage')] %}
+                {% endif %}
+                {% for target, label in links %}
+                    <a href="{{ url_for(target).include_query_params(lang=lang) }}"
+                       {% if page == target %}aria-current="page"{% endif %}>{{ nav[label] }}</a>
+                {% endfor %}
+            </nav>
+            <nav class="site-nav" aria-label="{{ nav.language }}">
+                {% for code, label in (('pl', 'Polski'), ('en', 'English')) %}
+                    <a href="{{ request.url.include_query_params(lang=code) }}"
+                       lang="{{ code }}" hreflang="{{ code }}" aria-label="{{ label }}"
+                       {% if lang == code %}aria-current="true"{% endif %}>{{ code | upper }}</a>
+                {% endfor %}
+            </nav>
+        </div>
+    </header>
+    <main class="container page-width">
+        {% block section_nav %}{% endblock %}
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

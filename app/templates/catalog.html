@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h1>{{ text.catalog }}</h1>
+    {% set catalog_url = url_for('catalog').include_query_params(lang=lang) %}
+    {% set filter_url = catalog_url.include_query_params(q=query) if query else catalog_url %}
+    <div class="catalog-filters">
+        <form class="catalog-search" action="{{ url_for('catalog') }}" method="get" role="search">
+            <input type="hidden" name="lang" value="{{ lang }}">
+            {% if selected_category %}
+                <input type="hidden" name="category" value="{{ selected_category }}">
+            {% endif %}
+            <div class="catalog-search-field">
+                <label for="game-search">{{ text.search_games }}</label>
+                <input id="game-search" name="q" type="search" value="{{ query }}"
+                       placeholder="{{ text.search_hint }}">
+            </div>
+            <button class="manage-button" type="submit">{{ text.search }}</button>
+        </form>
+        <nav class="category-filters" aria-label="{{ text.categories }}">
+            <a href="{{ catalog_url }}"
+               {% if not selected_category and not query %}aria-current="true"{% endif %}>{{ text.all }}</a>
+            {% for category in categories %}
+                <a href="{{ filter_url.include_query_params(category=category.category_id) }}"
+                   {% if selected_category == category.category_id %}aria-current="true"{% endif %}>{{ category.name }}</a>
+            {% endfor %}
+        </nav>
+    </div>
+    {% if entries %}
+        <div class="catalog-list">
+            {% for entry in entries %}
+                <article class="game-row">
+                    <div class="game-details">
+                        <h2>{{ entry.name }}</h2>
+                        {% if entry.description %}
+                            <p>{{ entry.description }}</p>
+                        {% endif %}
+                        <div class="categories">
+                            {% for category in entry.game.categories %}
+                                {% for translation in category.translations %}
+                                    <a href="{{ filter_url.include_query_params(category=category.category_id) }}">{{ translation.name }}</a>
+                                {% endfor %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="game-actions">
+                        <p class="game-price">
+                            {% if entry.game.promotional_price is not none %}
+                                <del>{{ entry.game.price }} PLN</del>
+                                <strong>{{ entry.game.promotional_price }} PLN</strong>
+                            {% else %}
+                                <strong>{{ entry.game.price }} PLN</strong>
+                            {% endif %}
+                        </p>
+                        {% if is_local(request) %}
+                            <a class="manage-button"
+                               href="{{ url_for('admin_game_edit', game_id=entry.game_id).include_query_params(lang=lang) }}"
+                               aria-label="{{ text.edit_game }} {{ entry.name }}">{{ text.edit_game }}</a>
+                        {% endif %}
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p>{{ text.no_results if query or selected_category else text.empty }}</p>
+    {% endif %}
+{% endblock %}
