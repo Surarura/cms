@@ -1,67 +1,151 @@
 {% extends "base.html" %}
 
-{% block content %}
-    <h1>{{ text.catalog }}</h1>
+{% block public_content %}
     {% set catalog_url = url_for('catalog').include_query_params(lang=lang) %}
     {% set filter_url = catalog_url.include_query_params(q=query) if query else catalog_url %}
-    <div class="catalog-filters">
-        <form class="catalog-search" action="{{ url_for('catalog') }}" method="get" role="search">
-            <input type="hidden" name="lang" value="{{ lang }}">
-            {% if selected_category %}
-                <input type="hidden" name="category" value="{{ selected_category }}">
-            {% endif %}
-            <div class="catalog-search-field">
-                <label for="game-search">{{ text.search_games }}</label>
-                <input id="game-search" name="q" type="search" value="{{ query }}"
-                       placeholder="{{ text.search_hint }}">
+
+    <section class="lugx-page-heading">
+        <div class="container">
+            <h1>{{ text.catalog }}</h1>
+            <div class="lugx-breadcrumb">
+                <a href="{{ url_for('home').include_query_params(lang=lang) }}">{{ text.home }}</a>
+                <span aria-hidden="true">&gt;</span>
+                <span>{{ text.catalog }}</span>
             </div>
-            <button class="manage-button" type="submit">{{ text.search }}</button>
-        </form>
-        <nav class="category-filters" aria-label="{{ text.categories }}">
-            <a href="{{ catalog_url }}"
-               {% if not selected_category and not query %}aria-current="true"{% endif %}>{{ text.all }}</a>
-            {% for category in categories %}
-                <a href="{{ filter_url.include_query_params(category=category.category_id) }}"
-                   {% if selected_category == category.category_id %}aria-current="true"{% endif %}>{{ category.name }}</a>
-            {% endfor %}
-        </nav>
-    </div>
-    {% if entries %}
-        <div class="catalog-list">
-            {% for entry in entries %}
-                <article class="game-row">
-                    <div class="game-details">
-                        <h2>{{ entry.name }}</h2>
-                        {% if entry.description %}
-                            <p>{{ entry.description }}</p>
-                        {% endif %}
-                        <div class="categories">
-                            {% for category in entry.game.categories %}
-                                {% for translation in category.translations %}
-                                    <a href="{{ filter_url.include_query_params(category=category.category_id) }}">{{ translation.name }}</a>
-                                {% endfor %}
-                            {% endfor %}
-                        </div>
-                    </div>
-                    <div class="game-actions">
-                        <p class="game-price">
-                            {% if entry.game.promotional_price is not none %}
-                                <del>{{ entry.game.price }} PLN</del>
-                                <strong>{{ entry.game.promotional_price }} PLN</strong>
-                            {% else %}
-                                <strong>{{ entry.game.price }} PLN</strong>
-                            {% endif %}
-                        </p>
-                        {% if is_local(request) %}
-                            <a class="manage-button"
-                               href="{{ url_for('admin_game_edit', game_id=entry.game_id).include_query_params(lang=lang) }}"
-                               aria-label="{{ text.edit_game }} {{ entry.name }}">{{ text.edit_game }}</a>
-                        {% endif %}
-                    </div>
-                </article>
-            {% endfor %}
         </div>
-    {% else %}
-        <p>{{ text.no_results if query or selected_category else text.empty }}</p>
-    {% endif %}
+    </section>
+
+    <section class="lugx-section">
+        <div class="container">
+            <div class="lugx-shop-toolbar">
+                <form class="lugx-shop-search" action="{{ url_for('catalog') }}" method="get" role="search">
+                    <input type="hidden" name="lang" value="{{ lang }}">
+                    {% if selected_category %}
+                        <input type="hidden" name="category" value="{{ selected_category }}">
+                    {% endif %}
+                    <label class="visually-hidden" for="game-search">{{ text.search_games }}</label>
+                    <input id="game-search"
+                           name="q"
+                           type="search"
+                           value="{{ query }}"
+                           placeholder="{{ text.search_hint }}">
+                    <button class="lugx-btn-accent" type="submit">{{ text.search }}</button>
+                </form>
+
+                <nav class="lugx-filter-pills" aria-label="{{ text.categories }}">
+                    <a class="lugx-filter-pill"
+                       href="{{ catalog_url }}"
+                       {% if not selected_category and not query %}aria-current="true"{% endif %}>
+                        {{ text.all }}
+                    </a>
+                    {% for category in categories %}
+                        <a class="lugx-filter-pill"
+                           href="{{ filter_url.include_query_params(category=category.category_id) }}"
+                           {% if selected_category == category.category_id %}aria-current="true"{% endif %}>
+                            {{ category.name }}
+                        </a>
+                    {% endfor %}
+                </nav>
+            </div>
+
+            {% if entries %}
+                <div class="row g-4">
+                    {% for entry in entries %}
+                        {% set card_img = resolve_image_url(request, entry.game.image_path) %}
+                        {% set detail_url = url_for('game_detail', game_id=entry.game_id).include_query_params(lang=lang) %}
+                        {% set ns = namespace(cat_names=[]) %}
+                        {% for cat in entry.game.categories %}
+                            {% for tr in cat.translations %}
+                                {% set ns.cat_names = ns.cat_names + [tr.name] %}
+                            {% endfor %}
+                        {% endfor %}
+                        <div class="col-sm-6 col-lg-3">
+                            <article class="lugx-game-card">
+                                <a class="lugx-game-thumb" href="{{ detail_url }}">
+                                    {% if card_img %}
+                                        <img src="{{ card_img }}" alt="{{ entry.name }}">
+                                    {% else %}
+                                        <div class="lugx-placeholder-art">
+                                            <span>{{ entry.name }}</span>
+                                        </div>
+                                    {% endif %}
+                                    <span class="lugx-price-badge">
+                                        {% if entry.game.promotional_price is not none %}
+                                            <del>{{ entry.game.price }} PLN</del>
+                                            {{ entry.game.promotional_price }} PLN
+                                        {% else %}
+                                            {{ entry.game.price }} PLN
+                                        {% endif %}
+                                    </span>
+                                </a>
+                                <div class="lugx-game-body">
+                                    <div class="lugx-game-meta">
+                                        <div class="lugx-game-cat">
+                                            {{ ns.cat_names | join(', ') if ns.cat_names else text.uncategorized }}
+                                        </div>
+                                        <h2 class="lugx-game-title">
+                                            <a href="{{ detail_url }}">{{ entry.name }}</a>
+                                        </h2>
+                                        {% if entry.description %}
+                                            <p class="small text-secondary mt-1 mb-0 text-truncate">
+                                                {{ entry.description }}
+                                            </p>
+                                        {% endif %}
+                                        {% if is_local(request) %}
+                                            <a class="lugx-card-edit-link"
+                                               href="{{ url_for('admin_game_edit', game_id=entry.game_id).include_query_params(lang=lang) }}"
+                                               aria-label="{{ text.edit_game }} {{ entry.name }}">
+                                                {{ text.edit_game }}
+                                            </a>
+                                        {% endif %}
+                                    </div>
+                                    <a class="lugx-card-action" href="{{ detail_url }}" aria-label="{{ text.view_details }}: {{ entry.name }}">
+                                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                            <path d="M5 12h14M13 6l6 6-6 6"/>
+                                        </svg>
+                                    </a>
+                                </div>
+                            </article>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                {% if total_pages > 1 %}
+                    <nav aria-label="{{ text.pagination }}">
+                        <ul class="lugx-pagination">
+                            <li>
+                                {% if current_page > 1 %}
+                                    <a href="{{ request.url.include_query_params(page=current_page - 1) }}"
+                                       aria-label="{{ text.previous_page }}">&lt;</a>
+                                {% else %}
+                                    <span class="is-disabled" aria-hidden="true">&lt;</span>
+                                {% endif %}
+                            </li>
+                            {% for p in range(1, total_pages + 1) %}
+                                <li>
+                                    {% if p == current_page %}
+                                        <span class="is-active" aria-current="page">{{ p }}</span>
+                                    {% else %}
+                                        <a href="{{ request.url.include_query_params(page=p) }}">{{ p }}</a>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                            <li>
+                                {% if current_page < total_pages %}
+                                    <a href="{{ request.url.include_query_params(page=current_page + 1) }}"
+                                       aria-label="{{ text.next_page }}">&gt;</a>
+                                {% else %}
+                                    <span class="is-disabled" aria-hidden="true">&gt;</span>
+                                {% endif %}
+                            </li>
+                        </ul>
+                    </nav>
+                {% endif %}
+            {% else %}
+                <div class="lugx-empty-state">
+                    {{ text.no_results if query or selected_category else text.empty }}
+                </div>
+            {% endif %}
+        </div>
+    </section>
 {% endblock %}

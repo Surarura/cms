@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block public_content %}
+    {% set contact_intro = get_config(site_config, 'contact_intro', lang) %}
+    {% set contact_address = get_config(site_config, 'contact_address', lang) %}
+    {% set contact_phone = get_config(site_config, 'contact_phone', lang) %}
+    {% set contact_email = get_config(site_config, 'contact_email', lang) %}
+
+    <section class="lugx-page-heading">
+        <div class="container">
+            <h1>{{ text.contact }}</h1>
+            <div class="lugx-breadcrumb">
+                <a href="{{ url_for('home').include_query_params(lang=lang) }}">{{ text.home }}</a>
+                <span aria-hidden="true">&gt;</span>
+                <span>{{ text.contact }}</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="lugx-section">
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-lg-8">
+                    <div class="lugx-panel-card">
+                        <div class="lugx-kicker">{{ text.contact_kicker }}</div>
+                        <h2 class="lugx-section-title mb-3">{{ text.contact_heading }}</h2>
+                        {% if contact_intro %}
+                            <div class="lugx-prose">
+                                <p>{{ contact_intro }}</p>
+                            </div>
+                        {% endif %}
+
+                        <ul class="lugx-contact-list">
+                            {% if contact_address %}
+                                <li>
+                                    <strong>{{ text.address_label }}</strong>
+                                    <span>{{ contact_address }}</span>
+                                </li>
+                            {% endif %}
+                            {% if contact_phone %}
+                                <li>
+                                    <strong>{{ text.phone_label }}</strong>
+                                    <a href="tel:{{ contact_phone | replace(' ', '') }}">
+                                        {{ contact_phone }}
+                                    </a>
+                                </li>
+                            {% endif %}
+                            {% if contact_email %}
+                                <li>
+                                    <strong>{{ text.email_label }}</strong>
+                                    <a href="mailto:{{ contact_email }}">
+                                        {{ contact_email }}
+                                    </a>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+{% endblock %}

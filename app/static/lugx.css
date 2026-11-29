@@ -1,0 +1,988 @@
+:root {
+    --lugx-bg: #141417;
+    --lugx-surface: #1f1f24;
+    --lugx-surface-elevated: #27272e;
+    --lugx-border: rgba(255, 255, 255, 0.08);
+    --lugx-blue: #0071f8;
+    --lugx-blue-light: #008af8;
+    --lugx-red: #ee626b;
+    --lugx-red-hover: #d94c56;
+    --lugx-text: #f3f4f6;
+    --lugx-muted: #a1a1aa;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body.lugx-body {
+    background-color: var(--lugx-bg);
+    color: var(--lugx-text);
+    font-family: "Poppins", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.lugx-main {
+    flex: 1 0 auto;
+}
+
+/* Header & Navigation */
+.lugx-header {
+    background: linear-gradient(135deg, var(--lugx-blue) 0%, var(--lugx-blue-light) 100%);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+}
+
+.lugx-header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 76px;
+    padding: 0.75rem 0;
+}
+
+.lugx-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: #ffffff;
+}
+
+.lugx-brand:hover {
+    color: #ffffff;
+}
+
+.lugx-brand-icon {
+    width: 38px;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.lugx-nav-toggle {
+    display: none;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+    border-radius: 12px;
+    padding: 0.45rem 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.lugx-nav-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.lugx-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.lugx-nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.55rem 1.05rem;
+    border-radius: 999px;
+    font-size: 0.94rem;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.92);
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.lugx-nav-link:hover,
+.lugx-nav-link[aria-current="page"] {
+    background-color: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+}
+
+.lugx-nav-dropdown {
+    position: relative;
+}
+
+.lugx-dropdown-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 0.35rem);
+    left: 0;
+    min-width: 190px;
+    background-color: var(--lugx-surface-elevated);
+    border: 1px solid var(--lugx-border);
+    border-radius: 16px;
+    padding: 0.4rem;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+    z-index: 1020;
+}
+
+.lugx-nav-dropdown:hover .lugx-dropdown-menu,
+.lugx-nav-dropdown:focus-within .lugx-dropdown-menu {
+    display: block;
+}
+
+.lugx-dropdown-menu a {
+    display: block;
+    padding: 0.5rem 0.85rem;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    color: var(--lugx-text);
+}
+
+.lugx-dropdown-menu a:hover {
+    background-color: rgba(0, 113, 248, 0.22);
+    color: #ffffff;
+}
+
+.lugx-lang-switch {
+    display: inline-flex;
+    align-items: center;
+    background-color: rgba(0, 0, 0, 0.18);
+    border-radius: 999px;
+    padding: 0.2rem;
+    margin-left: 0.35rem;
+}
+
+.lugx-lang-switch a {
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.lugx-lang-switch a[aria-current="true"] {
+    background-color: #ffffff;
+    color: var(--lugx-blue);
+}
+
+.lugx-btn-accent {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    background-color: var(--lugx-red);
+    color: #ffffff;
+    border: none;
+    border-radius: 999px;
+    padding: 0.6rem 1.35rem;
+    font-size: 0.86rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.lugx-btn-accent:hover {
+    background-color: var(--lugx-red-hover);
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+/* Hero Banner (Home) */
+.lugx-hero {
+    background: radial-gradient(circle at 80% 25%, #1d9bf0 0%, var(--lugx-blue) 55%, #005ed1 100%);
+    border-radius: 0 0 120px 120px;
+    padding: 4.5rem 0 8.5rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.lugx-hero-kicker {
+    display: inline-block;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.92);
+    margin-bottom: 1rem;
+}
+
+.lugx-hero-title {
+    font-size: clamp(2.15rem, 4vw, 3.25rem);
+    font-weight: 800;
+    line-height: 1.15;
+    color: #ffffff;
+    text-transform: uppercase;
+    margin-bottom: 1.4rem;
+    position: relative;
+}
+
+.lugx-hero-title::after {
+    content: "";
+    display: block;
+    width: 145px;
+    height: 5px;
+    background-color: var(--lugx-red);
+    border-radius: 999px;
+    margin-top: 0.85rem;
+}
+
+.lugx-hero-subtitle {
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 0.98rem;
+    line-height: 1.75;
+    max-width: 540px;
+    margin-bottom: 2.25rem;
+}
+
+.lugx-hero-search {
+    display: flex;
+    align-items: center;
+    max-width: 470px;
+    background-color: #17171b;
+    border-radius: 999px;
+    padding: 0.3rem;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+}
+
+.lugx-hero-search input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: #ffffff;
+    padding: 0.7rem 1.25rem;
+    font-size: 0.95rem;
+    outline: none;
+}
+
+.lugx-hero-search input::placeholder {
+    color: var(--lugx-muted);
+}
+
+.lugx-hero-card-wrap {
+    position: relative;
+    max-width: 390px;
+    margin-left: auto;
+}
+
+.lugx-hero-card {
+    display: block;
+    border-radius: 28px;
+    overflow: hidden;
+    background: linear-gradient(155deg, #272731 0%, #15151a 100%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35);
+    aspect-ratio: 4 / 4.7;
+    position: relative;
+}
+
+.lugx-hero-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.lugx-hero-price {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    background-color: var(--lugx-blue-light);
+    color: #ffffff;
+    border-radius: 999px;
+    padding: 0.4rem 1rem;
+    font-size: 1.15rem;
+    font-weight: 800;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+
+.lugx-hero-discount {
+    position: absolute;
+    left: -18px;
+    bottom: -18px;
+    width: 86px;
+    height: 86px;
+    border-radius: 50%;
+    background-color: var(--lugx-red);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    font-weight: 800;
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
+}
+
+/* Feature Cards Row */
+.lugx-features {
+    margin-top: -4.25rem;
+    position: relative;
+    z-index: 10;
+}
+
+.lugx-feature-card {
+    background-color: var(--lugx-surface);
+    border: 1px solid var(--lugx-border);
+    border-radius: 24px;
+    padding: 1.85rem 1.25rem;
+    text-align: center;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+    height: 100%;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.lugx-feature-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(0, 138, 248, 0.45);
+}
+
+.lugx-feature-icon {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background-color: var(--lugx-blue);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1rem;
+    transition: background-color 0.2s ease;
+}
+
+.lugx-feature-card:hover .lugx-feature-icon {
+    background-color: var(--lugx-red);
+}
+
+.lugx-feature-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #ffffff;
+    margin: 0;
+}
+
+/* Subpage Header Banner */
+.lugx-page-heading {
+    background: radial-gradient(circle at 80% 25%, #1d9bf0 0%, var(--lugx-blue) 55%, #005ed1 100%);
+    border-radius: 0 0 110px 110px;
+    padding: 4.5rem 0 4.25rem;
+    text-align: center;
+}
+
+.lugx-page-heading h1 {
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #ffffff;
+    margin-bottom: 0.75rem;
+}
+
+.lugx-breadcrumb {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background-color: rgba(0, 0, 0, 0.22);
+    padding: 0.35rem 1rem;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    color: rgba(255, 255, 255, 0.92);
+}
+
+.lugx-breadcrumb a:hover {
+    text-decoration: underline;
+    color: #ffffff;
+}
+
+/* Sections */
+.lugx-section {
+    padding: 4.5rem 0;
+}
+
+.lugx-section-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 2.5rem;
+    flex-wrap: wrap;
+}
+
+.lugx-kicker {
+    color: var(--lugx-red);
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 0.45rem;
+}
+
+.lugx-section-title {
+    font-size: clamp(1.65rem, 3vw, 2.25rem);
+    font-weight: 800;
+    color: #ffffff;
+    margin: 0;
+}
+
+/* Game Cards */
+.lugx-game-card {
+    background-color: var(--lugx-surface);
+    border: 1px solid var(--lugx-border);
+    border-radius: 24px;
+    overflow: hidden;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.lugx-game-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(0, 138, 248, 0.45);
+}
+
+.lugx-game-thumb {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: linear-gradient(135deg, #252b3b 0%, #1b1d24 100%);
+}
+
+.lugx-game-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.3s ease;
+}
+
+.lugx-game-card:hover .lugx-game-thumb img {
+    transform: scale(1.04);
+}
+
+.lugx-placeholder-art {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: 1.25rem;
+    text-align: center;
+    background: linear-gradient(135deg, rgba(0, 113, 248, 0.32) 0%, rgba(238, 98, 107, 0.22) 100%);
+    color: #ffffff;
+}
+
+.lugx-placeholder-art span {
+    font-weight: 700;
+    font-size: 1.05rem;
+    line-height: 1.3;
+    opacity: 0.92;
+}
+
+.lugx-price-badge {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    background-color: var(--lugx-blue-light);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 0.35rem 0.75rem;
+    text-align: right;
+    line-height: 1.2;
+    font-weight: 800;
+    font-size: 0.95rem;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+}
+
+.lugx-price-badge del {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 500;
+    opacity: 0.82;
+}
+
+.lugx-game-body {
+    padding: 1.15rem 1.25rem 1.25rem;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex: 1;
+}
+
+.lugx-game-meta {
+    min-width: 0;
+}
+
+.lugx-game-cat {
+    font-size: 0.8rem;
+    color: var(--lugx-muted);
+    margin-bottom: 0.25rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.lugx-game-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0;
+}
+
+.lugx-game-title a:hover {
+    color: var(--lugx-blue-light);
+}
+
+.lugx-card-action {
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: var(--lugx-red);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.2s ease;
+}
+
+.lugx-card-action:hover {
+    background-color: var(--lugx-blue);
+    color: #ffffff;
+}
+
+.lugx-card-edit-link {
+    display: inline-block;
+    margin-top: 0.5rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--lugx-blue-light);
+}
+
+.lugx-card-edit-link:hover {
+    text-decoration: underline;
+    color: #ffffff;
+}
+
+/* Category & Related Cards (Lugx blue header style) */
+.lugx-category-card {
+    display: flex;
+    flex-direction: column;
+    background-color: var(--lugx-blue);
+    border-radius: 24px;
+    overflow: hidden;
+    height: 100%;
+    transition: transform 0.2s ease;
+}
+
+.lugx-category-card:hover {
+    transform: translateY(-4px);
+}
+
+.lugx-category-card-head {
+    padding: 1rem 1rem 0.9rem;
+    text-align: center;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.lugx-category-card-media {
+    aspect-ratio: 4 / 3;
+    border-radius: 22px 22px 0 0;
+    overflow: hidden;
+    background-color: var(--lugx-surface-elevated);
+}
+
+.lugx-category-card-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* CTA Banner (Home - without Newsletter) */
+.lugx-cta-card {
+    background-color: var(--lugx-surface);
+    border: 1px solid var(--lugx-border);
+    border-radius: 28px;
+    padding: 3rem;
+    display: grid;
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 2rem;
+    align-items: center;
+}
+
+.lugx-cta-title {
+    font-size: clamp(1.65rem, 3vw, 2.35rem);
+    font-weight: 800;
+    line-height: 1.25;
+    margin-bottom: 1rem;
+}
+
+.lugx-cta-title span {
+    color: var(--lugx-blue-light);
+}
+
+.lugx-cta-visual {
+    border-radius: 22px;
+    overflow: hidden;
+    aspect-ratio: 16 / 11;
+    background: linear-gradient(135deg, rgba(0, 113, 248, 0.25), rgba(238, 98, 107, 0.25));
+}
+
+.lugx-cta-visual img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* Shop Filters & Pagination */
+.lugx-shop-toolbar {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    margin-bottom: 2.75rem;
+}
+
+.lugx-shop-search {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    max-width: 520px;
+    background-color: var(--lugx-surface);
+    border: 1px solid var(--lugx-border);
+    border-radius: 999px;
+    padding: 0.3rem;
+}
+
+.lugx-shop-search input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: #ffffff;
+    padding: 0.65rem 1.2rem;
+    outline: none;
+}
+
+.lugx-shop-search input::placeholder {
+    color: var(--lugx-muted);
+}
+
+.lugx-filter-pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.65rem;
+}
+
+.lugx-filter-pill {
+    padding: 0.55rem 1.25rem;
+    border-radius: 999px;
+    background-color: var(--lugx-surface-elevated);
+    color: var(--lugx-text);
+    font-size: 0.84rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border: 1px solid var(--lugx-border);
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.lugx-filter-pill:hover {
+    color: var(--lugx-red);
+}
+
+.lugx-filter-pill[aria-current="true"] {
+    background-color: var(--lugx-red);
+    border-color: var(--lugx-red);
+    color: #ffffff;
+}
+
+.lugx-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.55rem;
+    list-style: none;
+    padding: 0;
+    margin: 3rem 0 0;
+}
+
+.lugx-pagination a,
+.lugx-pagination span {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--lugx-surface-elevated);
+    color: var(--lugx-text);
+    font-weight: 700;
+    font-size: 0.92rem;
+    transition: background-color 0.2s ease;
+}
+
+.lugx-pagination a:hover {
+    background-color: var(--lugx-blue);
+    color: #ffffff;
+}
+
+.lugx-pagination .is-active {
+    background-color: var(--lugx-blue);
+    color: #ffffff;
+}
+
+.lugx-pagination .is-disabled {
+    opacity: 0.4;
+    pointer-events: none;
+}
+
+/* Product Details */
+.lugx-detail-cover {
+    border-radius: 26px;
+    overflow: hidden;
+    background-color: var(--lugx-surface);
+    border: 1px solid var(--lugx-border);
+    aspect-ratio: 4 / 3;
+}
+
+.lugx-detail-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.lugx-detail-price {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    margin: 1rem 0 1.5rem;
+}
+
+.lugx-detail-price del {
+    color: var(--lugx-muted);
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.lugx-detail-price strong {
+    color: var(--lugx-blue-light);
+    font-size: 1.75rem;
+    font-weight: 800;
+}
+
+.lugx-detail-meta {
+    list-style: none;
+    padding: 1.25rem 0 0;
+    margin: 1.5rem 0 0;
+    border-top: 1px solid var(--lugx-border);
+    display: grid;
+    gap: 0.65rem;
+}
+
+.lugx-detail-meta li {
+    display: flex;
+    gap: 1rem;
+    font-size: 0.95rem;
+}
+
+.lugx-detail-meta .meta-label {
+    color: var(--lugx-muted);
+    min-width: 110px;
+}
+
+.lugx-detail-meta a {
+    color: var(--lugx-blue-light);
+    font-weight: 600;
+}
+
+.lugx-detail-meta a:hover {
+    text-decoration: underline;
+}
+
+.lugx-panel-card {
+    background-color: var(--lugx-surface);
+    border: 1px solid var(--lugx-border);
+    border-radius: 26px;
+    padding: 2.25rem;
+}
+
+.lugx-panel-tab {
+    display: inline-block;
+    color: var(--lugx-blue-light);
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+}
+
+.lugx-prose {
+    color: #d4d4d8;
+    line-height: 1.8;
+    font-size: 0.98rem;
+}
+
+.lugx-prose p:last-child {
+    margin-bottom: 0;
+}
+
+/* Contact Info List */
+.lugx-contact-list {
+    list-style: none;
+    padding: 0;
+    margin: 2rem 0 0;
+    display: grid;
+    gap: 1.25rem;
+}
+
+.lugx-contact-list strong {
+    display: block;
+    font-size: 0.86rem;
+    color: var(--lugx-muted);
+    margin-bottom: 0.2rem;
+}
+
+.lugx-contact-list span,
+.lugx-contact-list a {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.lugx-contact-list a:hover {
+    color: var(--lugx-blue-light);
+}
+
+/* Empty State */
+.lugx-empty-state {
+    background-color: var(--lugx-surface);
+    border: 1px solid var(--lugx-border);
+    border-radius: 22px;
+    padding: 2.5rem;
+    text-align: center;
+    color: var(--lugx-muted);
+}
+
+/* Footer */
+.lugx-footer {
+    margin-top: 4rem;
+    background: linear-gradient(135deg, var(--lugx-blue) 0%, var(--lugx-blue-light) 100%);
+    border-radius: 120px 120px 0 0;
+    padding: 2.75rem 0 2.25rem;
+    color: #ffffff;
+    text-align: center;
+}
+
+.lugx-footer-contact {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem 1.75rem;
+    font-size: 0.92rem;
+    margin-bottom: 0.85rem;
+    color: rgba(255, 255, 255, 0.94);
+}
+
+.lugx-footer-contact a:hover {
+    text-decoration: underline;
+    color: #ffffff;
+}
+
+.lugx-footer-copy {
+    margin: 0;
+    font-size: 0.88rem;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+/* Compatibility surface for existing /admin/* templates using site.css */
+.lugx-admin-surface {
+    background-color: #ffffff;
+    color: #111827;
+    border-radius: 20px;
+    padding: 2rem;
+    margin: 2.5rem auto;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+}
+
+.lugx-admin-surface a {
+    color: #0b5ed7;
+}
+
+@media (max-width: 991.98px) {
+    .lugx-nav-toggle {
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .lugx-nav-group {
+        display: none;
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        padding: 0.75rem 0 0.5rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .lugx-nav-group.is-open {
+        display: flex;
+    }
+
+    .lugx-header-inner {
+        flex-wrap: wrap;
+    }
+
+    .lugx-nav {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .lugx-dropdown-menu {
+        position: static;
+        box-shadow: none;
+        margin-top: 0.25rem;
+    }
+
+    .lugx-hero {
+        border-radius: 0 0 60px 60px;
+        padding: 3rem 0 6.5rem;
+    }
+
+    .lugx-hero-card-wrap {
+        margin: 2.5rem auto 0;
+    }
+
+    .lugx-page-heading {
+        border-radius: 0 0 60px 60px;
+        padding: 3rem 0;
+    }
+
+    .lugx-cta-card {
+        grid-template-columns: 1fr;
+        padding: 2rem;
+    }
+
+    .lugx-footer {
+        border-radius: 60px 60px 0 0;
+    }
+}

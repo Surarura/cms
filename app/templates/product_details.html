@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}{{ entry.name }} · {{ site_config.get('site_name', 'LUGX') }}{% endblock %}
+
+{% block public_content %}
+    {% set cover_img = resolve_image_url(request, game.image_path) %}
+
+    <section class="lugx-page-heading">
+        <div class="container">
+            <h1>{{ entry.name }}</h1>
+            <div class="lugx-breadcrumb">
+                <a href="{{ url_for('home').include_query_params(lang=lang) }}">{{ text.home }}</a>
+                <span aria-hidden="true">&gt;</span>
+                <a href="{{ url_for('catalog').include_query_params(lang=lang) }}">{{ text.catalog }}</a>
+                <span aria-hidden="true">&gt;</span>
+                <span>{{ entry.name }}</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="lugx-section">
+        <div class="container">
+            <div class="row g-5 align-items-center">
+                <div class="col-lg-6">
+                    <div class="lugx-detail-cover">
+                        {% if cover_img %}
+                            <img src="{{ cover_img }}" alt="{{ entry.name }}">
+                        {% else %}
+                            <div class="lugx-placeholder-art">
+                                <svg viewBox="0 0 24 24" width="60" height="60" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                    <rect x="2" y="6" width="20" height="12" rx="4"/>
+                                    <path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/>
+                                </svg>
+                                <span>{{ entry.name }}</span>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="col-lg-6">
+                    <h2 class="lugx-section-title">{{ entry.name }}</h2>
+                    <div class="lugx-detail-price">
+                        {% if game.promotional_price is not none %}
+                            <del>{{ game.price }} PLN</del>
+                            <strong>{{ game.promotional_price }} PLN</strong>
+                        {% else %}
+                            <strong>{{ game.price }} PLN</strong>
+                        {% endif %}
+                    </div>
+
+                    <div class="lugx-prose">
+                        <p>{{ entry.description or text.no_description }}</p>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <a class="lugx-btn-accent" href="{{ url_for('catalog').include_query_params(lang=lang) }}">
+                            {{ text.back_to_shop }}
+                        </a>
+                        {% if is_local(request) %}
+                            <a class="lugx-filter-pill"
+                               href="{{ url_for('admin_game_edit', game_id=game.game_id).include_query_params(lang=lang) }}">
+                                {{ text.edit_game }}
+                            </a>
+                        {% endif %}
+                    </div>
+
+                    <ul class="lugx-detail-meta">
+                        <li>
+                            <span class="meta-label">{{ text.game_id_label }}:</span>
+                            <span>#{{ game.game_id }}</span>
+                        </li>
+                        <li>
+                            <span class="meta-label">{{ text.genre_label }}:</span>
+                            <span>
+                                {% if game_categories %}
+                                    {% for cat_id, cat_name in game_categories %}
+                                        <a href="{{ url_for('catalog').include_query_params(lang=lang, category=cat_id) }}">{{ cat_name }}</a>{% if not loop.last %}, {% endif %}
+                                    {% endfor %}
+                                {% else %}
+                                    {{ text.uncategorized }}
+                                {% endif %}
+                            </span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="lugx-panel-card mt-5">
+                <span class="lugx-panel-tab">{{ text.description_tab }}</span>
+                <div class="lugx-prose">
+                    <p>{{ entry.description or text.no_description }}</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {% if related_games %}
+        <section class="lugx-section pt-0">
+            <div class="container">
+                <div class="lugx-section-head">
+                    <div>
+                        <div class="lugx-kicker">{{ text.related_kicker }}</div>
+                        <h2 class="lugx-section-title">{{ text.related_title }}</h2>
+                    </div>
+                    <a class="lugx-btn-accent" href="{{ url_for('catalog').include_query_params(lang=lang) }}">
+                        {{ text.view_all }}
+                    </a>
+                </div>
+                <div class="row g-4">
+                    {% for rel in related_games %}
+                        {% set rel_img = resolve_image_url(request, rel.game.image_path) %}
+                        <div class="col-6 col-md-4 col-lg">
+                            <a class="lugx-category-card"
+                               href="{{ url_for('game_detail', game_id=rel.game_id).include_query_params(lang=lang) }}">
+                                <div class="lugx-category-card-head">
+                                    {% if rel.game.categories and rel.game.categories[0].translations %}
+                                        {{ rel.game.categories[0].translations[0].name }}
+                                    {% else %}
+                                        {{ text.uncategorized }}
+                                    {% endif %}
+                                </div>
+                                <div class="lugx-category-card-media">
+                                    {% if rel_img %}
+                                        <img src="{{ rel_img }}" alt="{{ rel.name }}">
+                                    {% else %}
+                                        <div class="lugx-placeholder-art">
+                                            <span>{{ rel.name }}</span>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </a>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+    {% endif %}
+{% endblock %}
