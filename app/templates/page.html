@@ -3,7 +3,7 @@
 {% block title %}{{ page_translation.title }} · {{ site_config.get('site_name', 'LUGX') }}{% endblock %}
 
 {% block public_content %}
-    {% set page_img = resolve_image_url(request, cms_page.image_path) %}
+    {% set page_image_url = resolve_image_url(request, cms_page.image_path) %}
 
     <section class="lugx-page-heading">
         <div class="container">
@@ -32,9 +32,9 @@
                         {% endif %}
                         <h2 class="lugx-section-title mb-4">{{ page_translation.title }}</h2>
 
-                        {% if page_img %}
+                        {% if page_image_url %}
                             <div class="lugx-detail-cover mb-4">
-                                <img src="{{ page_img }}" alt="{{ page_translation.title }}">
+                                <img src="{{ page_image_url }}" alt="{{ page_translation.title }}">
                             </div>
                         {% endif %}
 

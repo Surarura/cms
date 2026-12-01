@@ -4,15 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     {% set is_admin_view = (page == 'admin_games') or (admin_section is defined) %}
-    {% if site_config is not defined or nav_pages is not defined or available_languages is not defined or text is not defined %}
-        {% set _layout_data = fallback_layout_data(request, lang) %}
-        {% set site_config = _layout_data[0] %}
-        {% set nav_pages = _layout_data[1] %}
-        {% set available_languages = _layout_data[2] %}
-        {% set nav = _layout_data[3] %}
-    {% else %}
-        {% set nav = text %}
-    {% endif %}
+    {% set nav = text %}
     {% set brand_name = get_config(site_config, 'site_name', lang, 'LUGX') %}
     <title>{% block title %}{{ nav[page] if page in nav else brand_name }} · {{ brand_name }}{% endblock %}</title>
     <link rel="stylesheet"

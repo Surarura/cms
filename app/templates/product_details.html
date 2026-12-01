@@ -1,19 +1,19 @@
 {% extends "base.html" %}
 
-{% block title %}{{ entry.name }} · {{ site_config.get('site_name', 'LUGX') }}{% endblock %}
+{% block title %}{{ game_translation.name }} · {{ site_config.get('site_name', 'LUGX') }}{% endblock %}
 
 {% block public_content %}
-    {% set cover_img = resolve_image_url(request, game.image_path) %}
+    {% set cover_url = resolve_image_url(request, game.image_path) %}
 
     <section class="lugx-page-heading">
         <div class="container">
-            <h1>{{ entry.name }}</h1>
+            <h1>{{ game_translation.name }}</h1>
             <div class="lugx-breadcrumb">
                 <a href="{{ url_for('home').include_query_params(lang=lang) }}">{{ text.home }}</a>
                 <span aria-hidden="true">&gt;</span>
                 <a href="{{ url_for('catalog').include_query_params(lang=lang) }}">{{ text.catalog }}</a>
                 <span aria-hidden="true">&gt;</span>
-                <span>{{ entry.name }}</span>
+                <span>{{ game_translation.name }}</span>
             </div>
         </div>
     </section>
@@ -23,22 +23,22 @@
             <div class="row g-5 align-items-center">
                 <div class="col-lg-6">
                     <div class="lugx-detail-cover">
-                        {% if cover_img %}
-                            <img src="{{ cover_img }}" alt="{{ entry.name }}">
+                        {% if cover_url %}
+                            <img src="{{ cover_url }}" alt="{{ game_translation.name }}">
                         {% else %}
                             <div class="lugx-placeholder-art">
                                 <svg viewBox="0 0 24 24" width="60" height="60" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                                     <rect x="2" y="6" width="20" height="12" rx="4"/>
                                     <path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/>
                                 </svg>
-                                <span>{{ entry.name }}</span>
+                                <span>{{ game_translation.name }}</span>
                             </div>
                         {% endif %}
                     </div>
                 </div>
 
                 <div class="col-lg-6">
-                    <h2 class="lugx-section-title">{{ entry.name }}</h2>
+                    <h2 class="lugx-section-title">{{ game_translation.name }}</h2>
                     <div class="lugx-detail-price">
                         {% if game.promotional_price is not none %}
                             <del>{{ game.price }} PLN</del>
@@ -49,7 +49,7 @@
                     </div>
 
                     <div class="lugx-prose">
-                        <p>{{ entry.description or text.no_description }}</p>
+                        <p>{{ game_translation.description or text.no_description }}</p>
                     </div>
 
                     <div class="d-flex flex-wrap gap-2 mt-4">
@@ -72,9 +72,9 @@
                         <li>
                             <span class="meta-label">{{ text.genre_label }}:</span>
                             <span>
-                                {% if game_categories %}
-                                    {% for cat_id, cat_name in game_categories %}
-                                        <a href="{{ url_for('catalog').include_query_params(lang=lang, category=cat_id) }}">{{ cat_name }}</a>{% if not loop.last %}, {% endif %}
+                                {% if category_labels %}
+                                    {% for category_id, category_name in category_labels %}
+                                        <a href="{{ url_for('catalog').include_query_params(lang=lang, category=category_id) }}">{{ category_name }}</a>{% if not loop.last %}, {% endif %}
                                     {% endfor %}
                                 {% else %}
                                     {{ text.uncategorized }}
@@ -88,7 +88,7 @@
             <div class="lugx-panel-card mt-5">
                 <span class="lugx-panel-tab">{{ text.description_tab }}</span>
                 <div class="lugx-prose">
-                    <p>{{ entry.description or text.no_description }}</p>
+                    <p>{{ game_translation.description or text.no_description }}</p>
                 </div>
             </div>
         </div>
@@ -107,24 +107,24 @@
                     </a>
                 </div>
                 <div class="row g-4">
-                    {% for rel in related_games %}
-                        {% set rel_img = resolve_image_url(request, rel.game.image_path) %}
+                    {% for related_translation in related_games %}
+                        {% set related_cover_url = resolve_image_url(request, related_translation.game.image_path) %}
                         <div class="col-6 col-md-4 col-lg">
                             <a class="lugx-category-card"
-                               href="{{ url_for('game_detail', game_id=rel.game_id).include_query_params(lang=lang) }}">
+                               href="{{ url_for('game_detail', game_id=related_translation.game_id).include_query_params(lang=lang) }}">
                                 <div class="lugx-category-card-head">
-                                    {% if rel.game.categories and rel.game.categories[0].translations %}
-                                        {{ rel.game.categories[0].translations[0].name }}
+                                    {% if related_translation.game.categories and related_translation.game.categories[0].translations %}
+                                        {{ related_translation.game.categories[0].translations[0].name }}
                                     {% else %}
                                         {{ text.uncategorized }}
                                     {% endif %}
                                 </div>
                                 <div class="lugx-category-card-media">
-                                    {% if rel_img %}
-                                        <img src="{{ rel_img }}" alt="{{ rel.name }}">
+                                    {% if related_cover_url %}
+                                        <img src="{{ related_cover_url }}" alt="{{ related_translation.name }}">
                                     {% else %}
                                         <div class="lugx-placeholder-art">
-                                            <span>{{ rel.name }}</span>
+                                            <span>{{ related_translation.name }}</span>
                                         </div>
                                     {% endif %}
                                 </div>

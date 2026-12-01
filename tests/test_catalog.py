@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.database import create_sqlite_engine
 from app.main import create_app
-from app.models import Category, CategoryTranslation, Game, GameTranslation, game_categories
+from app.models import Category, CategoryTranslation, Configuration, Game, GameTranslation, game_categories
 from app.seed import seed_demo
 
 
@@ -23,6 +23,10 @@ def db_engine(tmp_path):
 def client(db_engine):
     with TestClient(create_app(db_engine)) as test_client:
         yield test_client
+
+
+def catalog_titles(response):
+    return [translation.name for translation in response.context["game_translations"]]
 
 
 def test_home_preserves_language_in_navigation(client):
@@ -156,7 +160,7 @@ def test_admin_adds_edits_and_deletes_game(admin_client, db_engine, game_fields)
         category_ids = list(session.scalars(select(Category.category_id).order_by(Category.display_order)))
     game_fields["category_ids"] = [str(category_id) for category_id in category_ids[:2]]
 
-    assert "Zarządzaj grami" in admin_client.get("/catalog").text
+    assert 'href="http://127.0.0.1:8000/admin/games?lang=pl"' in admin_client.get("/catalog").text
     assert "Cena promocyjna" in admin_client.get("/admin/games/new").text
     created = admin_client.post("/admin/games/new", data=game_fields, follow_redirects=False)
     assert created.status_code == 303
@@ -188,8 +192,8 @@ def test_admin_adds_edits_and_deletes_game(admin_client, db_engine, game_fields)
     assert "Polarny sygnał" in pl_catalog and "Sygnał północy" not in pl_catalog
     assert "Midnight Signal" in en_catalog
     assert "<del>50.00 PLN</del>" in pl_catalog
-    assert "<strong>29.90 PLN</strong>" in pl_catalog
-    assert "<strong>29.90 PLN</strong>" in en_catalog
+    assert "29.90 PLN" in pl_catalog
+    assert "29.90 PLN" in en_catalog
 
     invalid = admin_client.post(edit_path, data={**game_fields, "promotional_price": "50"})
     assert invalid.status_code == 422
@@ -231,7 +235,7 @@ def test_admin_adds_game_to_fresh_database(admin_client, game_fields):
     game_fields.update(name_en="", description_en="", promotional_price="0")
     created = admin_client.post("/admin/games/new", data=game_fields, follow_redirects=False)
     assert created.status_code == 303
-    assert "<strong>0.00 PLN</strong>" in admin_client.get("/catalog?lang=pl").text
+    assert "0.00 PLN" in admin_client.get("/catalog?lang=pl").text
     assert "There are no games in this language yet." in admin_client.get("/catalog?lang=en").text
 
 
@@ -265,7 +269,8 @@ def test_admin_translates_navigation_forms_names_and_errors(admin_client, db_eng
         assert label in response.text
         assert 'href="http://127.0.0.1:8000/?lang=en"' in response.text
         assert 'href="http://127.0.0.1:8000/catalog?lang=en"' in response.text
-        assert 'aria-current="page">Manage games</a>' in response.text
+        assert response.context["page"] == "admin_games"
+        assert "CMS Panel" in response.text
         assert f'href="http://127.0.0.1:8000{path}?lang=pl"' in response.text
 
     response = admin_client.post(
@@ -277,18 +282,17 @@ def test_admin_translates_navigation_forms_names_and_errors(admin_client, db_eng
     assert admin_client.get("/admin/games/999/edit?lang=en").json()["detail"] == "Game not found."
 
 
-def test_catalog_rows_link_to_local_game_editor(client, admin_client, db_engine):
+def test_catalog_links_to_local_game_editor(client, admin_client, db_engine):
     assert seed_demo(db_engine)
     with Session(db_engine) as session:
         game_id = session.scalar(
             select(GameTranslation.game_id).where(GameTranslation.name == "The Witcher 3")
         )
 
-    local_catalog = admin_client.get("/catalog?lang=en").text
-    assert '<div class="catalog-list">' in local_catalog
-    assert local_catalog.count('<article class="game-row">') == 3
-    assert f'/admin/games/{game_id}/edit?lang=en' in local_catalog
-    assert 'aria-label="Edit The Witcher 3"' in local_catalog
+    local_catalog = admin_client.get("/catalog?lang=en")
+    assert len(catalog_titles(local_catalog)) == 3
+    assert f'/admin/games/{game_id}/edit?lang=en' in local_catalog.text
+    assert 'aria-label="Edit The Witcher 3"' in local_catalog.text
     assert admin_client.get(f"/admin/games/{game_id}/edit?lang=en").status_code == 200
     assert "/admin/games" not in client.get("/catalog?lang=en").text
 
@@ -301,14 +305,13 @@ def test_catalog_filters_category_and_all_resets_it(client, db_engine):
         )
 
     catalog = client.get("/catalog").text
-    assert f'href="http://testserver/catalog?lang=pl&amp;category={category_id}">Przygodowe</a>' in catalog
+    assert f'href="http://testserver/catalog?lang=pl&amp;category={category_id}"' in catalog
     filtered = client.get("/catalog", params={"category": category_id})
     assert filtered.status_code == 200
-    assert filtered.text.count('<article class="game-row">') == 1
-    assert "<h2>Wiedźmin 3</h2>" in filtered.text
+    assert catalog_titles(filtered) == ["Wiedźmin 3"]
     assert f'href="http://testserver/catalog?category={category_id}&amp;lang=en"' in filtered.text
     assert 'href="http://testserver/catalog?lang=pl"' in filtered.text
-    assert client.get("/catalog?lang=pl").text.count('<article class="game-row">') == 3
+    assert len(catalog_titles(client.get("/catalog?lang=pl"))) == 3
 
 
 @pytest.mark.parametrize(
@@ -320,8 +323,7 @@ def test_catalog_searches_both_language_names(client, db_engine, lang, query, ti
     response = client.get("/catalog", params={"lang": lang, "q": query})
 
     assert response.status_code == 200
-    assert response.text.count('<article class="game-row">') == 1
-    assert f"<h2>{title}</h2>" in response.text
+    assert catalog_titles(response) == [title]
 
 
 def test_catalog_combines_search_and_category_and_treats_search_as_literal(client, db_engine):
@@ -332,7 +334,7 @@ def test_catalog_combines_search_and_category_and_treats_search_as_literal(clien
         )
 
     matching = client.get("/catalog", params={"lang": "en", "q": "Wiedźmin", "category": category_id})
-    assert "<h2>The Witcher 3</h2>" in matching.text
+    assert catalog_titles(matching) == ["The Witcher 3"]
     assert f'name="category" value="{category_id}"' in matching.text
     assert "q=Wied%C5%BAmin&amp;category=" in matching.text
 
@@ -342,7 +344,63 @@ def test_catalog_combines_search_and_category_and_treats_search_as_literal(clien
             params["category"] = category_id
         response = client.get("/catalog", params=params)
         assert "No games match your filters." in response.text
-        assert '<article class="game-row">' not in response.text
+        assert catalog_titles(response) == []
+
+
+def test_catalog_paginates_games_from_parent_category_and_descendants(client, db_engine):
+    assert seed_demo(db_engine)
+    with Session(db_engine) as session, session.begin():
+        adventure = session.scalar(
+            select(Category).join(Category.translations).where(CategoryTranslation.name == "Adventure")
+        )
+        parent = Category(translations=[CategoryTranslation(language_code="pl", name="Gatunki")])
+        adventure.parent = parent
+        for number in range(1, 9):
+            session.add(
+                Game(
+                    price=Decimal("10.00"),
+                    display_order=number + 3,
+                    categories=[adventure],
+                    translations=[
+                        GameTranslation(language_code="pl", name=f"Gra {number}", description="")
+                    ],
+                )
+            )
+        session.flush()
+        parent_id = parent.category_id
+
+    first_page = client.get("/catalog", params={"lang": "pl", "category": parent_id})
+    assert catalog_titles(first_page) == ["Wiedźmin 3"] + [f"Gra {n}" for n in range(1, 8)]
+    assert first_page.context["total_pages"] == 2
+    second_page = client.get("/catalog", params={"lang": "pl", "category": parent_id, "page": 2})
+    assert catalog_titles(second_page) == ["Gra 8"]
+
+
+def test_lugx_game_contact_and_about_views_use_database_content(client, db_engine):
+    assert seed_demo(db_engine)
+    with Session(db_engine) as session, session.begin():
+        game_id = session.scalar(
+            select(GameTranslation.game_id).where(GameTranslation.name == "The Witcher 3")
+        )
+        phone = session.scalar(
+            select(Configuration).where(Configuration.config_key == "contact_phone")
+        )
+        phone.config_value = "+48 111 222 333"
+
+    home = client.get("/?lang=pl")
+    assert "Wyróżnione gry" in home.text
+    assert 'href="tel:+48111222333"' in home.text
+    contact = client.get("/contact?lang=en")
+    assert contact.status_code == 200 and 'href="tel:+48111222333"' in contact.text
+    about = client.get("/pages/about-us?lang=en")
+    assert about.status_code == 200 and "<h1>About Us</h1>" in about.text
+
+    details = client.get(f"/games/{game_id}?lang=en")
+    assert details.status_code == 200 and "<h1>The Witcher 3</h1>" in details.text
+    assert "Related Games" in details.text and "Cyberpunk 2077" in details.text
+    with Session(db_engine) as session, session.begin():
+        session.get(Game, game_id).is_visible = False
+    assert client.get(f"/games/{game_id}?lang=en").status_code == 404
 
 
 def test_category_crud_updates_game_forms_and_both_catalogs(admin_client, db_engine, game_fields):

@@ -13,20 +13,20 @@
                     <legend>{{ admin_text['version_' ~ code] }}</legend>
                     <label for="name_{{ code }}">{{ admin_text.name }} ({{ code | upper }})</label>
                     <input id="name_{{ code }}" name="name_{{ code }}" type="text"
-                           maxlength="50" value="{{ values['name_' ~ code] }}">
+                           maxlength="50" value="{{ form_values['name_' ~ code] }}">
                     <label for="description_{{ code }}">{{ admin_text.description }} ({{ code | upper }})</label>
                     <textarea id="description_{{ code }}" name="description_{{ code }}"
-                              rows="3">{{ values['description_' ~ code] }}</textarea>
+                              rows="3">{{ form_values['description_' ~ code] }}</textarea>
                 </fieldset>
             {% endfor %}
             <fieldset>
                 <legend>{{ admin_text.prices }}</legend>
                 <label for="price">{{ admin_text.regular_price }} (PLN)</label>
                 <input id="price" name="price" type="text" inputmode="decimal"
-                       required value="{{ values.price }}">
+                       required value="{{ form_values.price }}">
                 <label for="promotional_price">{{ admin_text.promotional_price }} (PLN)</label>
                 <input id="promotional_price" name="promotional_price" type="text"
-                       inputmode="decimal" value="{{ values.promotional_price }}"
+                       inputmode="decimal" value="{{ form_values.promotional_price }}"
                        aria-describedby="promotion-hint">
                 <p class="form-hint" id="promotion-hint">
                     {{ admin_text.promotion_hint }}
@@ -34,11 +34,11 @@
             </fieldset>
             <fieldset>
                 <legend>{{ admin_text.categories }}</legend>
-                {% for id, label in categories %}
+                {% for category_id, category_name in categories %}
                     <label class="check-field">
-                        <input type="checkbox" name="category_ids" value="{{ id }}"
-                               {% if id in values.category_ids %}checked{% endif %}>
-                        {{ label }}
+                        <input type="checkbox" name="category_ids" value="{{ category_id }}"
+                               {% if category_id in form_values.category_ids %}checked{% endif %}>
+                        {{ category_name }}
                     </label>
                 {% else %}
                     <p class="form-hint">{{ admin_text.no_categories }}</p>
@@ -48,12 +48,12 @@
                 <legend>{{ admin_text.catalog_visibility }}</legend>
                 <label class="check-field">
                     <input type="checkbox" name="is_visible" value="true"
-                           {% if values.is_visible %}checked{% endif %}>
+                           {% if form_values.is_visible %}checked{% endif %}>
                     {{ admin_text.show_in_catalog }}
                 </label>
                 <label for="display_order">{{ admin_text.display_order }}</label>
                 <input id="display_order" name="display_order" type="number" step="1"
-                       value="{{ values.display_order }}">
+                       value="{{ form_values.display_order }}">
                 <p class="form-hint">{{ admin_text.order_hint }}</p>
             </fieldset>
         </div>

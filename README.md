@@ -1,6 +1,6 @@
 # Gaming CMS
 
-Pierwszy etap projektu semestralnego. Część publiczna zawiera stronę główną i katalog gier renderowany po stronie serwera przez FastAPI i Jinja2.
+Etap projektu semestralnego. FastAPI i Jinja2 renderują stronę główną, katalog, szczegóły gier, Kontakt i podstrony w stylu LUGX. Lokalny panel zapisuje gry i kategorie w SQLite.
 
 ## Uruchomienie lokalne
 
@@ -29,55 +29,76 @@ W systemie macOS lub Linux użyj `python3 -m venv .venv` i `.venv/bin/python` w 
 - [Strona główna](http://127.0.0.1:8000/)
 - [Katalog po polsku](http://127.0.0.1:8000/catalog?lang=pl)
 - [Katalog po angielsku](http://127.0.0.1:8000/catalog?lang=en)
+- [O nas](http://127.0.0.1:8000/pages/about-us?lang=pl)
+- [Kontakt](http://127.0.0.1:8000/contact?lang=pl)
 - [Zarządzanie grami](http://127.0.0.1:8000/admin/games)
 - [Zarządzanie kategoriami](http://127.0.0.1:8000/admin/categories)
 
 Domyślna lokalizacja bazy to `catalog.sqlite3` w katalogu projektu. Dodawanie, edycja i usuwanie zapisują w nim zmiany, które zobaczysz również po ponownym uruchomieniu serwera. Plik jest ignorowany przez Git. Możesz wskazać inny plik zmienną środowiskową `CMS_DB_PATH`. Ustaw ją przed importem i startem serwera.
 
-Tabele powstają przy starcie aplikacji lub przy imporcie. Polecenie `python -m app.seed` wstawia trzy gry, kategorie i tłumaczenia do pustego katalogu. Kolejne uruchomienie pomija import, jeśli baza zawiera już gry lub kategorie. Bez importu katalog pokazuje komunikat o braku gier.
+Tabele powstają przy starcie aplikacji lub przy imporcie. Polecenie `python -m app.seed` wstawia do pustego katalogu trzy gry z kategoriami i tłumaczeniami, domyślną konfigurację oraz podstronę „O nas”. Jeśli baza zawiera już gry lub kategorie, polecenie uzupełnia brakujące ustawienia i podstronę. Uruchom je także po aktualizacji starszej bazy, żeby menu i Kontakt miały przykładową treść.
+
+### Uruchomienie bazy pokazowej
+
+`catalog.pokaz.sqlite3` zawiera dziewięć gier z opisami PL/EN oraz podkategorię **Japońskie RPG**. Po instalacji zależności wskaż ten plik przy starcie serwera. Panel zapisuje zmiany do wybranego pliku.
+
+```powershell
+$env:CMS_DB_PATH = Join-Path (Get-Location).Path 'catalog.pokaz.sqlite3'
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --port 8001
+```
+
+Otwórz [stronę główną bazy pokazowej](http://127.0.0.1:8001/).
 
 ## Co działa
 
 - Katalog czyta widoczne gry z SQLite przez SQLAlchemy, według kolejności zapisanej w bazie. Wyświetla nazwy, krótkie opisy, ceny i kategorie.
-- Kliknięcie kategorii filtruje katalog. Wyszukiwarka dopasowuje fragment nazwy zapisanej po polsku lub po angielsku, niezależnie od języka widoku.
+- Kliknięcie kategorii filtruje katalog według niej i jej podkategorii. Wyszukiwarka dopasowuje fragment nazwy zapisanej po polsku lub po angielsku, niezależnie od języka widoku. Katalog pokazuje do ośmiu gier na stronę.
 - Przełącznik PL/EN zachowuje bieżącą podstronę. Domyślnym językiem jest polski. W danej wersji wyświetlane są gry oraz etykiety kategorii z tłumaczeniem w wybranym języku.
 - Wiedźmin 3 należy do kategorii „Gry fabularne” i „Przygodowe”. Kategoria „Gry fabularne” zawiera także Cyberpunk 2077.
 - Lokalny ekran zarządzania grami umożliwia dodawanie, edycję i usuwanie gier oraz ustawianie cen promocyjnych.
 - W panelu można dodawać i edytować kategorie z nazwami PL/EN, przypisywać je do gier oraz usuwać nieużywane kategorie.
-- Widoki mają tymczasowy układ z lokalnym arkuszem CSS i Bootstrapem 5 ładowanym z CDN. Katalog i przełącznik języka działają także bez dostępu do CDN. Integracja plików LUGX Gaming nastąpi w kolejnym etapie.
+- Strona główna pokazuje wyróżnione gry i kategorie. Szczegóły gry pokazują cenę, opis, kategorie i gry o wspólnych kategoriach.
+- „O nas” jest podstroną zapisaną w bazie. Kontakt i stopka korzystają z tych samych ustawień kontaktowych z SQLite.
+- Widoki publiczne mają oprawę w stylu LUGX z lokalnym arkuszem `lugx.css` i Bootstrapem 5 ładowanym z CDN. Przykładowe gry z pustym polem grafiki wyświetlają graficzne zastępniki.
 
 ## Struktura projektu
 
 | Plik | Co w nim zmienisz |
 | --- | --- |
-| [app/main.py](app/main.py) | Adresy stron (`/` i `/catalog`), filtrowanie, wyszukiwanie oraz teksty interfejsu w słowniku `COPY` dla PL i EN. |
+| [app/main.py](app/main.py) | Uruchomienie FastAPI, połączenie routerów, konfigurację Jinja2 i adres `/static`. |
+| [app/public.py](app/public.py) | Trasy publiczne, filtrowanie, wyszukiwanie i stronicowanie katalogu. |
+| [app/site.py](app/site.py) | Domyślne etykiety, wybór języka, pobieranie konfiguracji i budowanie menu podstron. |
 | [app/admin.py](app/admin.py) | Listę gier do zarządzania, formularze zapisu, walidację cen i usuwanie gier. |
 | [app/admin_categories.py](app/admin_categories.py) | Listę kategorii, zapis ich nazw PL/EN i sprawdzanie powiązań przed usunięciem. |
 | [app/admin_text.py](app/admin_text.py) | Tłumaczenia panelu zarządzania, formularzy, komunikatów i błędów walidacji. |
 | [app/database.py](app/database.py) | Lokalizację pliku SQLite, konfigurację połączenia i sesje używane w żądaniach. |
 | [app/models.py](app/models.py) | Tabele, kolumny i relacje, np. `Game.categories` i `Game.translations`. |
-| [app/seed.py](app/seed.py) | Przykładowe gry, kategorie i tłumaczenia ładowane przy pierwszym imporcie do pustej bazy. |
+| [app/seed.py](app/seed.py) | Dane demonstracyjne, domyślne ustawienia i podstronę „O nas”. |
 | [app/templates/base.html](app/templates/base.html) | Wspólny układ stron, nazwę witryny, menu, przełącznik języka i odnośnik do arkusza CSS. |
 | [app/templates/home.html](app/templates/home.html) | Treść i sekcje strony głównej. |
-| [app/templates/catalog.html](app/templates/catalog.html) | Pionową listę i elementy poszczególnych wierszy gier. |
+| [app/templates/catalog.html](app/templates/catalog.html) | Wyszukiwarkę, filtry, siatkę kart i linki do stron katalogu. |
+| [app/templates/product_details.html](app/templates/product_details.html) | Szczegóły gry i sekcję powiązanych gier. |
+| [app/templates/contact.html](app/templates/contact.html) | Dane kontaktowe prezentowane na podstronie Kontakt. |
+| [app/templates/page.html](app/templates/page.html) | Wspólny widok podstron CMS, np. „O nas”. |
 | [app/templates/admin/](app/templates/admin/) | Widoki zarządzania grami i kategoriami, w tym formularze i potwierdzenia usunięcia. |
-| [app/static/site.css](app/static/site.css) | Kolory, odstępy, wygląd wierszy i układ na mniejszych ekranach. |
+| [app/static/lugx.css](app/static/lugx.css) | Układ publiczny LUGX, karty, nawigację, stopkę i widoki szczegółowe. |
+| [app/static/site.css](app/static/site.css) | Podstawowe style i pola, przyciski oraz tabele panelu zarządzania. |
 | [tests/test_catalog.py](tests/test_catalog.py) | Testy katalogu, zapisu danych i wersji językowych. |
 
-Po wejściu na `/catalog?lang=pl` funkcja `catalog()` z `main.py` pobiera z SQLite widoczne gry z polskim tłumaczeniem. Przekazuje listę jako `entries` do `catalog.html`. Pętla `{% for entry in entries %}` tworzy po jednym wierszu dla każdej gry, a `base.html` dodaje wspólny nagłówek i nawigację.
+Po wejściu na `/catalog?lang=pl` funkcja `catalog()` z `public.py` pobiera z SQLite widoczne gry z polskim tłumaczeniem. Przekazuje wynik jako `game_translations` do `catalog.html`. Pętla `{% for game_translation in game_translations %}` tworzy po jednej karcie dla każdej gry, a `base.html` dodaje wspólny nagłówek, nawigację i stopkę. Jeśli formularz wysyła frazę w parametrze URL `q`, funkcja otrzymuje ją jako `search_query`.
 
 ## Filtrowanie i wyszukiwanie w katalogu
 
-1. Kliknij kategorię nad listą albo etykietę przy grze, żeby zobaczyć tylko gry z tej kategorii.
+1. Kliknij kategorię nad kartami gier lub w metryce na stronie szczegółów. Katalog pokaże gry z tej kategorii i jej podkategorii.
 2. W polu wyszukiwania wpisz fragment polskiej albo angielskiej nazwy. Przykładowo wyszukanie `The Witcher` w widoku PL pokaże **Wiedźmina 3**. Wyszukiwanie ignoruje wielkość liter.
-3. Możesz używać obu filtrów naraz. Przełącznik PL/EN zachowuje kategorię i frazę, a tytuły i etykiety pokazuje w wybranym języku. Przycisk **Wszystkie** usuwa oba filtry.
+3. Możesz używać obu filtrów naraz. Przełącznik PL/EN zachowuje kategorię i frazę, a tytuły i etykiety pokazuje w wybranym języku. Przycisk **Pokaż wszystkie** usuwa oba filtry.
 
 ## Zarządzanie grami w przeglądarce
 
-W lokalnej nawigacji wybierz **Zarządzaj grami**. Ekran jest dostępny z komputera, na którym działa serwer. Korzysta z tego samego nagłówka co część publiczna. Przełącznik PL/EN zachowuje bieżący widok oraz zmienia język tabeli, formularzy, komunikatów i etykiet.
+W lokalnej nawigacji wybierz **Panel CMS**. Ekran jest dostępny z komputera, na którym działa serwer. Korzysta z tego samego nagłówka co część publiczna. Przełącznik PL/EN zachowuje bieżący widok oraz zmienia język tabeli, formularzy, komunikatów i etykiet.
 
 1. Kliknij **Dodaj grę**. Wpisz nazwę w co najmniej jednym języku, podaj cenę regularną, wybierz kategorie i zapisz. Nazwa danego języka włącza grę w odpowiedniej wersji katalogu, jeśli zaznaczono widoczność.
-2. Wybierz **Edytuj** z listy zarządzania lub bezpośrednio z wiersza gry w lokalnym katalogu. Wpisz cenę promocyjną niższą od regularnej, np. `29,90`, i zapisz. Aby zakończyć promocję, wyczyść pole ceny promocyjnej i zapisz ponownie.
+2. Wybierz **Edytuj** z listy zarządzania, karty gry lub jej szczegółów w lokalnym katalogu. Wpisz cenę promocyjną niższą od regularnej, np. `29,90`, i zapisz. Aby zakończyć promocję, wyczyść pole ceny promocyjnej i zapisz ponownie.
 3. Z listy wybierz **Usuń**, a potem potwierdź przyciskiem **Usuń grę**. Z bazy znikają gra, jej tłumaczenia i przypisania do kategorii.
 
 Jeśli aktualizujesz wcześniejszą wersję projektu, doinstaluj zależność formularzy poleceniem `.\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r requirements.txt` i uruchom serwer ponownie.
@@ -154,19 +175,21 @@ Przykład zakłada, że import demonstracyjny został już wykonany i obie kateg
 
 ## Zmiana wyglądu i elementów strony
 
-- **Nagłówek i menu na każdej stronie.** Edytuj element `<header>` w `base.html`. Sekcję wspólną, np. stopkę, umieść w tym pliku pod `</main>`.
-- **Elementy strony głównej.** W `home.html` dodawaj, przenoś i usuwaj elementy wewnątrz `{% block content %}`. Aby zmienić tekst powitalny, edytuj klucz `"intro"` w obu wersjach słownika `COPY` w `main.py`.
-- **Zawartość wiersza gry.** W `catalog.html` edytuj element `<article class="game-row">`. Aby ukryć opis, usuń blok `{% if entry.description %}` razem z jego zawartością i `{% endif %}`. Cena i odnośnik do edycji znajdują się w `.game-actions`.
-- **Kolory i układ.** W `site.css` zmień np. `background` w `.welcome`, aby zmienić tło sekcji powitalnej, lub `gap` w `.catalog-list`, aby zwiększyć odstęp między wierszami.
+- **Elementy wspólne.** Edytuj nagłówek lub stopkę w `base.html`. Menu podstron pobiera opublikowane pozycje z bazy przez `load_nav_pages()`.
+- **Elementy strony głównej.** W `home.html` edytuj sekcje wewnątrz `{% block public_content %}`. Teksty powitalne pobierają wartości `hero_title_pl`, `hero_title_en` i powiązane klucze z `configurations`.
+- **Zawartość karty gry.** W `catalog.html` edytuj `<article class="lugx-game-card">`. Element `.lugx-price-badge` odpowiada za ceny, a `.lugx-card-edit-link` prowadzi do edycji.
+- **Kolory i układ.** Edytuj `lugx.css` dla części publicznej, np. tło `.lugx-hero` lub odstępy karty `.lugx-game-card`. Większość stylów formularzy panelu jest w `site.css`.
 - **Obrazki i inne pliki statyczne.** Dodaj plik pod `app/static/` i podłącz go w szablonie przez `url_for('static', path='images/logo.png')`, jeśli leży w `app/static/images/logo.png`.
 
-W szablonach zapis `{{ ... }}` wstawia wartość danych, a `{% ... %}` steruje renderowaniem, np. rozpoczyna pętlę lub warunek. Jeśli dodajesz nową etykietę interfejsu, dopisz jej klucz w `COPY["pl"]` i `COPY["en"]`, a w HTML użyj np. `{{ text.about }}`. Po zapisaniu zmian odśwież stronę. Jeśli przeglądarka pokazuje poprzedni CSS, użyj **Ctrl+F5**.
+W szablonach zapis `{{ ... }}` wstawia wartość danych, a `{% ... %}` steruje renderowaniem, np. rozpoczyna pętlę lub warunek. Etykiety publiczne są w `DEFAULT_UI_TEXT` z `site.py`, a etykiety panelu w `admin_text.py`. Po zapisaniu zmian odśwież stronę. Jeśli przeglądarka pokazuje poprzedni CSS, użyj **Ctrl+F5**.
 
 ## Model danych
 
 Checkpoint obejmuje `games`, `categories`, `languages`, `game_translations`, `category_translations` i `game_categories`. Tabele tłumaczeń mają złożone klucze główne z identyfikatora obiektu i kodu języka. Tabela łącząca ma złożony klucz z identyfikatorów gry i kategorii.
 
-Nazwa `game_categories` pochodzi z rozdziału 4.2 raportu. Diagram relacyjny używa wariantu `games_categories`. Powiązania audytowe `created_by` i `updated_by` zostaną dodane wraz z tabelą administratorów. Hierarchia kategorii ma kolumnę `parent_id`. Jej obsługa w widokach i panelu należy do późniejszych etapów.
+Nazwa `game_categories` pochodzi z rozdziału 4.2 raportu. Diagram używa wariantu `games_categories`. Kolumna `parent_id` pozwala filtrować katalog po kategorii i jej potomkach. Dalsze etapy obejmują edycję hierarchii w panelu i powiązania audytowe z kontami administratorów.
+
+Podstrony wykorzystują `pages`, `page_templates` i tabelę tłumaczeń o nazwie `page.translations`. `configurations` przechowuje wspólne ustawienia jako pary klucz i wartość. Aktualny panel edycji obejmuje gry i kategorie. Edytory podstron oraz konfiguracji są kolejnym etapem.
 
 ## Testy
 
@@ -175,6 +198,6 @@ Nazwa `game_categories` pochodzi z rozdziału 4.2 raportu. Diagram relacyjny uż
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Testy używają osobnych plików SQLite w katalogu tymczasowym. Sprawdzają przełączanie języka, filtrowanie kategorii, wyszukiwanie po nazwach PL i EN, zapis i usuwanie gier oraz kategorii, przypisania N:M i obsługę promocji.
+Testy używają osobnych plików SQLite w katalogu tymczasowym. Sprawdzają m.in. oba języki, wyszukiwanie, stronicowanie, filtrowanie z podkategoriami, szczegóły gry, treści kontaktowe z bazy oraz zapis gier i kategorii.
 
-[Kroki odtworzenia projektu](ODTWORZENIE_PROJEKTU.md) opisują kolejność prac i scenariusz demonstracji.
+[Przewodnik do pierwszego pokazu](PRZEWODNIK_DO_POKAZU.md) wyjaśnia architekturę, wyszukiwanie i zapis w panelu. Zawiera też scenariusz demonstracji i pytania prowadzącego. Pełny kod i instrukcję instalacji od zera znajdziesz w [krokach odtworzenia projektu](ODTWORZENIE_PROJEKTU.md).

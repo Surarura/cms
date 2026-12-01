@@ -4,9 +4,9 @@
     {% set hero_kicker = get_config(site_config, 'hero_kicker', lang, get_config(site_config, 'site_name', lang, 'LUGX')) %}
     {% set hero_title = get_config(site_config, 'hero_title', lang, text.catalog) %}
     {% set hero_subtitle = get_config(site_config, 'hero_subtitle', lang, text.intro) %}
-    {% set hero_img = resolve_image_url(request, get_config(site_config, 'hero_image', lang)) %}
-    {% if not hero_img and hero_game %}
-        {% set hero_img = resolve_image_url(request, hero_game.game.image_path) %}
+    {% set hero_image_url = resolve_image_url(request, get_config(site_config, 'hero_image', lang)) %}
+    {% if not hero_image_url and hero_game %}
+        {% set hero_image_url = resolve_image_url(request, hero_game.game.image_path) %}
     {% endif %}
 
     <section class="lugx-hero">
@@ -33,8 +33,8 @@
                             <a class="lugx-hero-card"
                                href="{{ url_for('game_detail', game_id=hero_game.game_id).include_query_params(lang=lang) }}"
                                aria-label="{{ hero_game.name }}">
-                                {% if hero_img %}
-                                    <img src="{{ hero_img }}" alt="{{ hero_game.name }}">
+                                {% if hero_image_url %}
+                                    <img src="{{ hero_image_url }}" alt="{{ hero_game.name }}">
                                 {% else %}
                                     <div class="lugx-placeholder-art">
                                         <svg viewBox="0 0 24 24" width="54" height="54" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -48,14 +48,14 @@
                                     {{ hero_game.game.promotional_price if hero_game.game.promotional_price is not none else hero_game.game.price }} PLN
                                 </span>
                             </a>
-                            {% set pct = discount_percent(hero_game.game) %}
-                            {% if pct %}
-                                <span class="lugx-hero-discount">-{{ pct }}%</span>
+                            {% set discount = discount_percent(hero_game.game) %}
+                            {% if discount %}
+                                <span class="lugx-hero-discount">-{{ discount }}%</span>
                             {% endif %}
                         {% else %}
                             <div class="lugx-hero-card">
-                                {% if hero_img %}
-                                    <img src="{{ hero_img }}" alt="{{ hero_title }}">
+                                {% if hero_image_url %}
+                                    <img src="{{ hero_image_url }}" alt="{{ hero_title }}">
                                 {% else %}
                                     <div class="lugx-placeholder-art">
                                         <span>{{ site_config.get('site_name', 'LUGX') }}</span>
@@ -133,42 +133,42 @@
 
             {% if featured_games %}
                 <div class="row g-4">
-                    {% for entry in featured_games %}
-                        {% set card_img = resolve_image_url(request, entry.game.image_path) %}
-                        {% set detail_url = url_for('game_detail', game_id=entry.game_id).include_query_params(lang=lang) %}
+                    {% for game_translation in featured_games %}
+                        {% set cover_url = resolve_image_url(request, game_translation.game.image_path) %}
+                        {% set detail_url = url_for('game_detail', game_id=game_translation.game_id).include_query_params(lang=lang) %}
                         <div class="col-sm-6 col-lg-3">
                             <article class="lugx-game-card">
                                 <a class="lugx-game-thumb" href="{{ detail_url }}">
-                                    {% if card_img %}
-                                        <img src="{{ card_img }}" alt="{{ entry.name }}">
+                                    {% if cover_url %}
+                                        <img src="{{ cover_url }}" alt="{{ game_translation.name }}">
                                     {% else %}
                                         <div class="lugx-placeholder-art">
-                                            <span>{{ entry.name }}</span>
+                                            <span>{{ game_translation.name }}</span>
                                         </div>
                                     {% endif %}
                                     <span class="lugx-price-badge">
-                                        {% if entry.game.promotional_price is not none %}
-                                            <del>{{ entry.game.price }} PLN</del>
-                                            {{ entry.game.promotional_price }} PLN
+                                        {% if game_translation.game.promotional_price is not none %}
+                                            <del>{{ game_translation.game.price }} PLN</del>
+                                            {{ game_translation.game.promotional_price }} PLN
                                         {% else %}
-                                            {{ entry.game.price }} PLN
+                                            {{ game_translation.game.price }} PLN
                                         {% endif %}
                                     </span>
                                 </a>
                                 <div class="lugx-game-body">
                                     <div class="lugx-game-meta">
                                         <div class="lugx-game-cat">
-                                            {% if entry.game.categories and entry.game.categories[0].translations %}
-                                                {{ entry.game.categories[0].translations[0].name }}
+                                            {% if game_translation.game.categories and game_translation.game.categories[0].translations %}
+                                                {{ game_translation.game.categories[0].translations[0].name }}
                                             {% else %}
                                                 {{ text.uncategorized }}
                                             {% endif %}
                                         </div>
                                         <h3 class="lugx-game-title">
-                                            <a href="{{ detail_url }}">{{ entry.name }}</a>
+                                            <a href="{{ detail_url }}">{{ game_translation.name }}</a>
                                         </h3>
                                     </div>
-                                    <a class="lugx-card-action" href="{{ detail_url }}" aria-label="{{ text.view_details }}: {{ entry.name }}">
+                                    <a class="lugx-card-action" href="{{ detail_url }}" aria-label="{{ text.view_details }}: {{ game_translation.name }}">
                                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
                                             <path d="M5 12h14M13 6l6 6-6 6"/>
                                         </svg>
@@ -192,18 +192,18 @@
                     <h2 class="lugx-section-title">{{ text.top_categories_title }}</h2>
                 </div>
                 <div class="row g-4 justify-content-center">
-                    {% for cat, cat_name in featured_categories %}
-                        {% set cat_img = resolve_image_url(request, cat.image_path) %}
+                    {% for category, category_name in featured_categories %}
+                        {% set category_image_url = resolve_image_url(request, category.image_path) %}
                         <div class="col-6 col-md-4 col-lg">
                             <a class="lugx-category-card"
-                               href="{{ url_for('catalog').include_query_params(lang=lang, category=cat.category_id) }}">
-                                <div class="lugx-category-card-head">{{ cat_name }}</div>
+                               href="{{ url_for('catalog').include_query_params(lang=lang, category=category.category_id) }}">
+                                <div class="lugx-category-card-head">{{ category_name }}</div>
                                 <div class="lugx-category-card-media">
-                                    {% if cat_img %}
-                                        <img src="{{ cat_img }}" alt="{{ cat_name }}">
+                                    {% if category_image_url %}
+                                        <img src="{{ category_image_url }}" alt="{{ category_name }}">
                                     {% else %}
                                         <div class="lugx-placeholder-art">
-                                            <span>{{ cat_name }}</span>
+                                            <span>{{ category_name }}</span>
                                         </div>
                                     {% endif %}
                                 </div>
@@ -231,8 +231,8 @@
                     </a>
                 </div>
                 <div class="lugx-cta-visual">
-                    {% if hero_img %}
-                        <img src="{{ hero_img }}" alt="{{ text.catalog }}">
+                    {% if hero_image_url %}
+                        <img src="{{ hero_image_url }}" alt="{{ text.catalog }}">
                     {% else %}
                         <div class="lugx-placeholder-art">
                             <span>{{ site_config.get('site_name', 'LUGX') }} · {{ text.catalog }}</span>

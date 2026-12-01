@@ -73,44 +73,26 @@ def _seed_site_defaults_in_session(session: Session) -> None:
     session.flush()
 
     for key, value, description in DEMO_CONFIGS:
-        existing = session.scalar(
-            select(Configuration).where(Configuration.config_key == key)
-        )
-        if existing is None:
-            session.add(
-                Configuration(
-                    config_key=key,
-                    config_value=value,
-                    description=description,
-                )
-            )
+        existing_setting = session.scalar(select(Configuration).where(Configuration.config_key == key))
+        if existing_setting is None:
+            session.add(Configuration(config_key=key, config_value=value, description=description))
 
-    default_tpl = session.scalar(
-        select(PageTemplate).where(PageTemplate.template_key == "default")
-    )
-    if default_tpl is None:
-        default_tpl = PageTemplate(
-            template_key="default",
-            display_name="Standardowa podstrona / Standard page",
-        )
-        session.add(default_tpl)
+    default_template = session.scalar(select(PageTemplate).where(PageTemplate.template_key == "default"))
+    if default_template is None:
+        default_template = PageTemplate(template_key="default", display_name="Standardowa podstrona / Standard page")
+        session.add(default_template)
 
-    about_tpl = session.scalar(
-        select(PageTemplate).where(PageTemplate.template_key == "about")
-    )
-    if about_tpl is None:
-        about_tpl = PageTemplate(
-            template_key="about",
-            display_name="O nas / About Us",
-        )
-        session.add(about_tpl)
+    about_template = session.scalar(select(PageTemplate).where(PageTemplate.template_key == "about"))
+    if about_template is None:
+        about_template = PageTemplate(template_key="about", display_name="O nas / About Us")
+        session.add(about_template)
     session.flush()
 
     about_page = session.scalar(select(Page).where(Page.slug == "about-us"))
     if about_page is None:
         session.add(
             Page(
-                template_id=about_tpl.template_id,
+                template_id=about_template.template_id,
                 slug="about-us",
                 is_published=True,
                 is_visible=True,
@@ -122,9 +104,9 @@ def _seed_site_defaults_in_session(session: Session) -> None:
                         subtitle="Kim jesteśmy i jak działa nasz katalog gier",
                         body=(
                             "LUGX Gaming Store to katalog gier komputerowych zbudowany w oparciu "
-                            "o dedykowany system zarządzania treścią (CMS). Wszystkie widoczne tutaj "
-                            "tytuły, kategorie, ceny promocyjne, podstrony oraz dane kontaktowe "
-                            "są zarządzane z poziomu panelu administracyjnego.\n\n"
+                            "o dedykowany system zarządzania treścią (CMS). Gry, kategorie i ceny "
+                            "promocyjne można edytować w panelu. Podstrony informacyjne i dane "
+                            "kontaktowe są odczytywane z bazy.\n\n"
                             "Dbamy o przejrzysty podział na gatunki, szybkie wyszukiwanie oraz "
                             "obsługę wielu wersji językowych."
                         ),
@@ -135,9 +117,9 @@ def _seed_site_defaults_in_session(session: Session) -> None:
                         subtitle="Who we are and how our game catalog works",
                         body=(
                             "LUGX Gaming Store is a PC game catalog powered by a custom Content "
-                            "Management System (CMS). Every game listing, category, promotional "
-                            "price, subpage, and store contact detail is managed directly from "
-                            "the administration panel.\n\n"
+                            "Management System (CMS). The admin panel manages games, categories, "
+                            "and promotional prices. Public pages and contact details are loaded "
+                            "from the database.\n\n"
                             "We focus on clear genre organization, fast filtering, and full "
                             "multi-language support."
                         ),
@@ -165,7 +147,7 @@ def seed_demo(db_engine: Engine) -> bool:
 
         _seed_site_defaults_in_session(session)
 
-        rpg = Category(
+        role_playing = Category(
             display_order=1,
             is_featured=True,
             translations=[
@@ -196,7 +178,7 @@ def seed_demo(db_engine: Engine) -> bool:
                     promotional_price=Decimal("69.90"),
                     display_order=1,
                     is_featured=True,
-                    categories=[rpg, adventure],
+                    categories=[role_playing, adventure],
                     translations=[
                         GameTranslation(
                             language_code="pl",
@@ -214,7 +196,7 @@ def seed_demo(db_engine: Engine) -> bool:
                     price=Decimal("129.90"),
                     display_order=2,
                     is_featured=True,
-                    categories=[rpg],
+                    categories=[role_playing],
                     translations=[
                         GameTranslation(
                             language_code="pl",

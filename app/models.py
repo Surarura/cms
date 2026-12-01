@@ -57,30 +57,21 @@ class Category(Timestamps, Base):
     is_featured: Mapped[bool] = mapped_column(server_default=false())
     display_order: Mapped[int] = mapped_column(server_default="0")
 
-    parent: Mapped["Category | None"] = relationship(
-        remote_side=[category_id],
-        back_populates="children",
-    )
+    parent: Mapped["Category | None"] = relationship(remote_side=[category_id], back_populates="children")
 
     children: Mapped[list["Category"]] = relationship(
         back_populates="parent",
         order_by="Category.display_order, Category.category_id",
     )
 
-    translations: Mapped[list["CategoryTranslation"]] = relationship(
-        cascade="all, delete-orphan"
-    )
+    translations: Mapped[list["CategoryTranslation"]] = relationship(cascade="all, delete-orphan")
 
 
 class CategoryTranslation(Timestamps, Base):
     __tablename__ = "category_translations"
 
-    category_id: Mapped[int] = mapped_column(
-        ForeignKey("categories.category_id", ondelete="CASCADE"), primary_key=True
-    )
-    language_code: Mapped[str] = mapped_column(
-        ForeignKey("languages.language_code"), primary_key=True
-    )
+    category_id: Mapped[int] = mapped_column(ForeignKey("categories.category_id", ondelete="CASCADE"), primary_key=True)
+    language_code: Mapped[str] = mapped_column(ForeignKey("languages.language_code"), primary_key=True)
     name: Mapped[str] = mapped_column(String(255))
 
 
@@ -107,20 +98,14 @@ class Game(Timestamps, Base):
         order_by=(Category.display_order, Category.category_id),
         passive_deletes=True,
     )
-    translations: Mapped[list["GameTranslation"]] = relationship(
-        back_populates="game", cascade="all, delete-orphan"
-    )
+    translations: Mapped[list["GameTranslation"]] = relationship(back_populates="game", cascade="all, delete-orphan")
 
 
 class GameTranslation(Timestamps, Base):
     __tablename__ = "game_translations"
 
-    game_id: Mapped[int] = mapped_column(
-        ForeignKey("games.game_id", ondelete="CASCADE"), primary_key=True
-    )
-    language_code: Mapped[str] = mapped_column(
-        ForeignKey("languages.language_code"), primary_key=True
-    )
+    game_id: Mapped[int] = mapped_column(ForeignKey("games.game_id", ondelete="CASCADE"), primary_key=True)
+    language_code: Mapped[str] = mapped_column(ForeignKey("languages.language_code"), primary_key=True)
     name: Mapped[str] = mapped_column(String(50))
     description: Mapped[str] = mapped_column(Text)
 
@@ -149,33 +134,19 @@ class Page(Timestamps, Base):
     is_visible: Mapped[bool] = mapped_column(server_default=false())
     menu_order: Mapped[int] = mapped_column(server_default="0")
     image_path: Mapped[str | None] = mapped_column(String(255))
-    parent_id: Mapped[int | None] = mapped_column(
-        ForeignKey("pages.page_id", ondelete="RESTRICT")
-    )
+    parent_id: Mapped[int | None] = mapped_column(ForeignKey("pages.page_id", ondelete="RESTRICT"))
 
     template: Mapped[PageTemplate] = relationship(back_populates="pages")
-    parent: Mapped["Page | None"] = relationship(
-        remote_side=[page_id],
-        back_populates="children",
-    )
-    children: Mapped[list["Page"]] = relationship(
-        back_populates="parent",
-        order_by="Page.menu_order, Page.page_id"
-    )
-    translations: Mapped[list["PageTranslation"]] = relationship(
-        back_populates="page", cascade="all, delete-orphan"
-    )
+    parent: Mapped["Page | None"] = relationship(remote_side=[page_id], back_populates="children")
+    children: Mapped[list["Page"]] = relationship(back_populates="parent", order_by="Page.menu_order, Page.page_id")
+    translations: Mapped[list["PageTranslation"]] = relationship(back_populates="page", cascade="all, delete-orphan")
 
 
 class PageTranslation(Timestamps, Base):
     __tablename__ = "page.translations"
 
-    page_id: Mapped[int] = mapped_column(
-        ForeignKey("pages.page_id", ondelete="CASCADE"), primary_key=True
-    )
-    language_code: Mapped[str] = mapped_column(
-        ForeignKey("languages.language_code"), primary_key=True
-    )
+    page_id: Mapped[int] = mapped_column(ForeignKey("pages.page_id", ondelete="CASCADE"), primary_key=True)
+    language_code: Mapped[str] = mapped_column(ForeignKey("languages.language_code"), primary_key=True)
     title: Mapped[str] = mapped_column(String(255))
     subtitle: Mapped[str | None] = mapped_column(String(255))
     body: Mapped[str | None] = mapped_column(Text)

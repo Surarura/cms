@@ -13,7 +13,7 @@ from app.admin import (
     back_to_list,
     display_name,
     ensure_languages,
-    render,
+    render_admin_page,
     require_local,
     selected_language,
 )
@@ -50,7 +50,7 @@ def category_editor(
         if category is None
         else request.url_for("admin_category_update", category_id=category.category_id)
     )
-    return render(
+    return render_admin_page(
         request,
         "category_editor",
         title="add_category" if category is None else "edit_category",
@@ -62,9 +62,7 @@ def category_editor(
     )
 
 
-def save_category(
-    request: Request, session: Session, form: FormData, category: Category | None = None
-):
+def save_category(request: Request, session: Session, form: FormData, category: Category | None = None):
     text = ADMIN_TEXT[selected_language(request)]
     names = {code: str(form.get(f"name_{code}", "")).strip() for code in LANGUAGES}
     if not all(names.values()):
@@ -77,7 +75,7 @@ def save_category(
     if category is None:
         category = Category()
         session.add(category)
-    translations = {item.language_code: item for item in category.translations}
+    translations = {translation.language_code: translation for translation in category.translations}
     for code, name in names.items():
         if code in translations:
             translations[code].name = name
@@ -87,12 +85,10 @@ def save_category(
     return back_to_list(request, "created" if is_new else "updated", route="admin_categories")
 
 
-def deletion_block(session: Session, category_id: int) -> str | None:
-    assigned_game = select(game_categories.c.game_id).where(
-        game_categories.c.category_id == category_id
-    ).exists()
-    subcategory = select(Category.category_id).where(Category.parent_id == category_id).exists()
-    has_games, has_children = session.execute(select(assigned_game, subcategory)).one()
+def category_deletion_reason(session: Session, category_id: int) -> str | None:
+    linked_games = select(game_categories.c.game_id).where(game_categories.c.category_id == category_id)
+    child_categories = select(Category.category_id).where(Category.parent_id == category_id)
+    has_games, has_children = session.execute(select(linked_games.exists(), child_categories.exists())).one()
     if has_games:
         return "category_has_games"
     if has_children:
@@ -100,44 +96,42 @@ def deletion_block(session: Session, category_id: int) -> str | None:
     return None
 
 
-def category_delete_page(
-    request: Request, category: Category, reason: str | None = None, status_code: int = 200
-):
-    lang = selected_language(request)
-    text = ADMIN_TEXT[lang]
-    return render(
+def category_delete_page(request: Request, category: Category, reason: str | None = None, status_code: int = 200):
+    language = selected_language(request)
+    text = ADMIN_TEXT[language]
+    return render_admin_page(
         request,
         "category_delete",
         title="delete_category",
         section="categories",
         status_code=status_code,
         category_id=category.category_id,
-        category_name=display_name(category, lang, f"{text['category']} #{category.category_id}"),
+        category_name=display_name(category, language, f"{text['category']} #{category.category_id}"),
         error=text[reason] if reason else None,
     )
 
 
 @router.get("", name="admin_categories")
 def list_categories(request: Request, session: DatabaseSession, status: str = ""):
-    lang = selected_language(request)
-    text = ADMIN_TEXT[lang]
+    language = selected_language(request)
+    text = ADMIN_TEXT[language]
     game_count = (
         select(func.count())
         .where(game_categories.c.category_id == Category.category_id)
         .scalar_subquery()
     )
-    rows = session.execute(
+    category_rows = session.execute(
         select(Category.category_id, CategoryTranslation.name, game_count)
-        .outerjoin(Category.translations.and_(CategoryTranslation.language_code == lang))
+        .outerjoin(Category.translations.and_(CategoryTranslation.language_code == language))
         .order_by(Category.display_order, Category.category_id)
     ).all()
-    return render(
+    return render_admin_page(
         request,
         "categories",
         title="categories",
         section="categories",
         message=text[f"category_{status}"] if status in SAVED_STATUSES else None,
-        categories=rows,
+        categories=category_rows,
     )
 
 
@@ -164,13 +158,13 @@ def update_category(request: Request, session: DatabaseSession, category_id: int
 @router.get("/{category_id}/delete", name="admin_category_confirm_delete")
 def confirm_category_delete(request: Request, session: DatabaseSession, category_id: int):
     category = find_category(request, session, category_id)
-    return category_delete_page(request, category, deletion_block(session, category_id))
+    return category_delete_page(request, category, category_deletion_reason(session, category_id))
 
 
 @router.post("/{category_id}/delete", name="admin_category_delete")
 def delete_category(request: Request, session: DatabaseSession, category_id: int):
     category = find_category(request, session, category_id)
-    reason = deletion_block(session, category_id)
+    reason = category_deletion_reason(session, category_id)
     if reason:
         return category_delete_page(request, category, reason, status_code=409)
     session.delete(category)
@@ -178,6 +172,6 @@ def delete_category(request: Request, session: DatabaseSession, category_id: int
         session.commit()
     except IntegrityError:
         session.rollback()
-        reason = deletion_block(session, category_id) or "category_delete_conflict"
+        reason = category_deletion_reason(session, category_id) or "category_delete_conflict"
         return category_delete_page(request, category, reason, status_code=409)
     return back_to_list(request, "deleted", route="admin_categories")

@@ -20,9 +20,8 @@ def create_sqlite_engine(path: Path) -> Engine:
     return database_engine
 
 
-engine = create_sqlite_engine(
-    Path(os.environ.get("CMS_DB_PATH", PROJECT_DIR / "catalog.sqlite3"))
-)
+database_path = Path(os.environ.get("CMS_DB_PATH", PROJECT_DIR / "catalog.sqlite3"))
+engine = create_sqlite_engine(database_path)
 
 
 def get_session(request: Request) -> Iterator[Session]:
