@@ -12,7 +12,7 @@ from app.admin_categories import router as category_router
 from app.database import engine
 from app.models import Base
 from app.public import router as public_router
-from app.site import discount_percent, get_config, resolve_image_url
+from app.site import admin_layout_context, discount_percent, get_config, resolve_image_url
 
 APP_DIR = Path(__file__).resolve().parent
 
@@ -29,6 +29,7 @@ def create_app(db_engine: Engine = engine) -> FastAPI:
         resolve_image_url=resolve_image_url,
         discount_percent=discount_percent,
         get_config=get_config,
+        admin_layout_context=admin_layout_context
     )
 
     application = FastAPI(title="Gaming CMS", lifespan=lifespan)

@@ -143,7 +143,7 @@ class Page(Timestamps, Base):
 
 
 class PageTranslation(Timestamps, Base):
-    __tablename__ = "page.translations"
+    __tablename__ = "page_translations"
 
     page_id: Mapped[int] = mapped_column(ForeignKey("pages.page_id", ondelete="CASCADE"), primary_key=True)
     language_code: Mapped[str] = mapped_column(ForeignKey("languages.language_code"), primary_key=True)

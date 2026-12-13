@@ -5,20 +5,54 @@
     {% if error %}
         <p class="manage-error" role="alert">{{ error }}</p>
     {% endif %}
-    <form class="manage-form" method="post" action="{{ action }}">
-        <p class="form-hint">{{ admin_text.name_required }}</p>
+    <form class="manage-form" method="post" action="{{ action }}" enctype="multipart/form-data">
+        <p class="form-hint">{{ admin_text.name_required }} {{ admin_text.fallback_hint }}</p>
+
+        <div class="d-flex flex-wrap align-items-end gap-2 mb-3">
+            <div>
+                <label for="active_edit_lang">{{ admin_text.editing_language }}</label>
+                <select id="active_edit_lang" name="active_edit_lang">
+                    {% for code, label in languages %}
+                        <option value="{{ code }}" {% if code == active_edit_lang %}selected{% endif %}>
+                            {{ label }} ({{ code | upper }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% if languages | length > 1 %}
+                <button type="button" class="manage-button" id="copy-default-lang-btn">
+                    {{ admin_text.copy_from_default }} ({{ default_language_code | upper }})
+                </button>
+            {% endif %}
+        </div>
+
         <div class="form-grid">
-            {% for code in ('pl', 'en') %}
-                <fieldset>
-                    <legend>{{ admin_text['version_' ~ code] }}</legend>
+            {% for code, label in languages %}
+                <fieldset class="lang-panel" data-lang-panel="{{ code }}"
+                          {% if code != active_edit_lang %}hidden{% endif %}>
+                    <legend>{{ label }} ({{ code | upper }})</legend>
                     <label for="name_{{ code }}">{{ admin_text.name }} ({{ code | upper }})</label>
                     <input id="name_{{ code }}" name="name_{{ code }}" type="text"
-                           maxlength="50" value="{{ form_values['name_' ~ code] }}">
+                        maxlength="50" value="{{ form_values.get('name_' ~ code, '') }}">
+
                     <label for="description_{{ code }}">{{ admin_text.description }} ({{ code | upper }})</label>
+                    <div class="d-flex gap-1 my-1" role="toolbar" aria-label="Formatowanie">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-tag="b" data-target="description_{{ code }}">
+                            <strong>B</strong>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-tag="i" data-target="description_{{ code }}">
+                            <em>I</em>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-tag="ul" data-target="description_{{ code }}">
+                            {{ admin_text.bullet_list }}
+                        </button>
+                    </div>
                     <textarea id="description_{{ code }}" name="description_{{ code }}"
-                              rows="3">{{ form_values['description_' ~ code] }}</textarea>
+                              rows="4">{{ form_values.get('description_' ~ code, '') }}</textarea>
+                    <p class="form-hint">{{ admin_text.description_format_hint }}</p>
                 </fieldset>
             {% endfor %}
+
             <fieldset>
                 <legend>{{ admin_text.prices }}</legend>
                 <label for="price">{{ admin_text.regular_price }} (PLN)</label>
@@ -32,18 +66,37 @@
                     {{ admin_text.promotion_hint }}
                 </p>
             </fieldset>
+
+            <fieldset>
+                <legend>{{ admin_text.image_section }}</legend>
+                {% if form_values.image_path %}
+                    {% set preview_url = resolve_image_url(request, form_values.image_path) %}
+                    <div class="mb-2">
+                        <p class="form-hint mb-1">{{ admin_text.current_image }}:</p>
+                        <img src="{{ preview_url }}" alt="" style="max-width: 180px; border-radius: 10px;">
+                    </div>
+                    <label class="check-field">
+                        <input type="checkbox" name="remove_image" value="true">
+                        {{ admin_text.remove_image }}
+                    </label>
+                {% endif %}
+                <label for="image_file">{{ admin_text.upload_image }}</label>
+                <input id="image_file" name="image_file" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+            </fieldset>
+
             <fieldset>
                 <legend>{{ admin_text.categories }}</legend>
-                {% for category_id, category_name in categories %}
+                {% for id, label in categories %}
                     <label class="check-field">
-                        <input type="checkbox" name="category_ids" value="{{ category_id }}"
-                               {% if category_id in form_values.category_ids %}checked{% endif %}>
-                        {{ category_name }}
+                        <input type="checkbox" name="category_ids" value="{{ id }}"
+                               {% if id in form_values.category_ids %}checked{% endif %}>
+                        {{ label }}
                     </label>
                 {% else %}
                     <p class="form-hint">{{ admin_text.no_categories }}</p>
                 {% endfor %}
             </fieldset>
+
             <fieldset>
                 <legend>{{ admin_text.catalog_visibility }}</legend>
                 <label class="check-field">
@@ -51,15 +104,73 @@
                            {% if form_values.is_visible %}checked{% endif %}>
                     {{ admin_text.show_in_catalog }}
                 </label>
+                <label class="check-field">
+                    <input type="checkbox" name="is_featured" value="true"
+                           {% if form_values.is_featured %}checked{% endif %}>
+                    {{ admin_text.feature_on_home }}
+                </label>
                 <label for="display_order">{{ admin_text.display_order }}</label>
                 <input id="display_order" name="display_order" type="number" step="1"
                        value="{{ form_values.display_order }}">
                 <p class="form-hint">{{ admin_text.order_hint }}</p>
             </fieldset>
         </div>
+
         <div class="manage-actions">
             <button class="manage-button" type="submit">{{ admin_text.save }}</button>
             <a href="{{ url_for('admin_games').include_query_params(lang=lang) }}">{{ admin_text.cancel }}</a>
         </div>
     </form>
+
+    <script>
+        (function () {
+            const selector = document.getElementById("active_edit_lang");
+            const panels = document.querySelectorAll("[data-lang-panel]");
+            function syncPanels() {
+                const active = selector.value;
+                panels.forEach(function (panel) {
+                    panel.hidden = panel.getAttribute("data-lang-panel") !== active;
+                });
+            }
+            if (selector) {
+                selector.addEventListener("change", syncPanels);
+                syncPanels();
+            }
+
+            const copyBtn = document.getElementById("copy-default-lang-btn");
+            if (copyBtn && selector) {
+                const defaultCode = "{{ default_language_code }}";
+                copyBtn.addEventListener("click", function () {
+                    const targetCode = selector.value;
+                    if (targetCode === defaultCode) return;
+                    const srcName = document.getElementById("name_" + defaultCode);
+                    const dstName = document.getElementById("name_" + targetCode);
+                    const srcDesc = document.getElementById("description_" + defaultCode);
+                    const dstDesc = document.getElementById("description_" + targetCode);
+                    if (srcName && dstName && !dstName.value.trim()) dstName.value = srcName.value;
+                    if (srcDesc && dstDesc && !dstDesc.value.trim()) dstDesc.value = srcDesc.value;
+                });
+            }
+
+            document.querySelectorAll("[data-tag]").forEach(function (btn) {
+                btn.addEventListener("click", function () {
+                    const textarea = document.getElementById(btn.getAttribute("data-target"));
+                    const tag = btn.getAttribute("data-tag");
+                    if (!textarea) return;
+                    const start = textarea.selectionStart || 0;
+                    const end = textarea.selectionEnd || 0;
+                    const selected = textarea.value.slice(start, end);
+                    let replacement = "";
+                    if (tag === "ul") {
+                        const lines = (selected || "Element 1\nElement 2").split(/\r?\n/).filter(Boolean);
+                        replacement = "<ul>\n" + lines.map(function (line) { return "  <li>" + line + "</li>"; }).join("\n") + "\n</ul>";
+                    } else {
+                        replacement = "<" + tag + ">" + (selected || "tekst") + "</" + tag + ">";
+                    }
+                    textarea.setRangeText(replacement, start, end, "end");
+                    textarea.focus();
+                });
+            });
+        })();
+    </script>
 {% endblock %}

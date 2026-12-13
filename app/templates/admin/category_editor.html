@@ -5,20 +5,112 @@
     {% if error %}
         <p class="manage-error" role="alert">{{ error }}</p>
     {% endif %}
-    <form class="manage-form" method="post" action="{{ action }}">
+    <form class="manage-form" method="post" action="{{ action }}" enctype="multipart/form-data">
+        <p class="form-hint">{{ admin_text.fallback_hint }}</p>
+
+        <div class="d-flex flex-wrap align-items-end gap-2 mb-3">
+            <div>
+                <label for="active_edit_lang">{{ admin_text.editing_language }}</label>
+                <select id="active_edit_lang" name="active_edit_lang">
+                    {% for code, label in languages %}
+                        <option value="{{ code }}" {% if code == active_edit_lang %}selected{% endif %}>
+                            {{ label }} ({{ code | upper }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% if languages | length > 1 %}
+                <button type="button" class="manage-button" id="copy-default-cat-lang-btn">
+                    {{ admin_text.copy_from_default }} ({{ default_language_code | upper }})
+                </button>
+            {% endif %}
+        </div>
+
         <div class="form-grid">
-            {% for code in ('pl', 'en') %}
-                <fieldset>
-                    <legend>{{ admin_text['version_' ~ code] }}</legend>
+            {% for code, label in languages %}
+                <fieldset class="lang-panel" data-lang-panel="{{ code }}"
+                          {% if code != active_edit_lang %}hidden{% endif %}>
+                    <legend>{{ label }} ({{ code | upper }})</legend>
                     <label for="name_{{ code }}">{{ admin_text.name }} ({{ code | upper }})</label>
                     <input id="name_{{ code }}" name="name_{{ code }}" type="text"
-                           required maxlength="255" lang="{{ code }}" value="{{ names.get(code, '') }}">
+                           maxlength="255" lang="{{ code }}" value="{{ names.get(code, '') }}">
                 </fieldset>
             {% endfor %}
+
+            <fieldset>
+                <legend>{{ admin_text.catalog_visibility }}</legend>
+                <label for="parent_id">{{ admin_text.parent_category }}</label>
+                <select id="parent_id" name="parent_id">
+                    <option value="">{{ admin_text.no_parent_category }}</option>
+                    {% for opt_id, opt_label in parent_options %}
+                        <option value="{{ opt_id }}" {% if form_values.parent_id == opt_id %}selected{% endif %}>
+                            {{ opt_label }}
+                        </option>
+                    {% endfor %}
+                </select>
+
+                <label class="check-field mt-2">
+                    <input type="checkbox" name="is_featured" value="true"
+                           {% if form_values.is_featured %}checked{% endif %}>
+                    {{ admin_text.feature_category_on_home }}
+                </label>
+
+                <label for="display_order">{{ admin_text.display_order }}</label>
+                <input id="display_order" name="display_order" type="number" step="1"
+                       value="{{ form_values.display_order }}">
+                <p class="form-hint">{{ admin_text.order_hint }}</p>
+            </fieldset>
+
+            <fieldset>
+                <legend>{{ admin_text.image_section }}</legend>
+                {% if form_values.image_path %}
+                    {% set preview_url = resolve_image_url(request, form_values.image_path) %}
+                    <div class="mb-2">
+                        <p class="form-hint mb-1">{{ admin_text.current_image }}:</p>
+                        <img src="{{ preview_url }}" alt="" style="max-width: 180px; border-radius: 10px;">
+                    </div>
+                    <label class="check-field">
+                        <input type="checkbox" name="remove_image" value="true">
+                        {{ admin_text.remove_image }}
+                    </label>
+                {% endif %}
+                <label for="image_file">{{ admin_text.upload_image }}</label>
+                <input id="image_file" name="image_file" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+            </fieldset>
         </div>
+
         <div class="manage-actions">
             <button class="manage-button" type="submit">{{ admin_text.save_category }}</button>
             <a href="{{ url_for('admin_categories').include_query_params(lang=lang) }}">{{ admin_text.cancel }}</a>
         </div>
     </form>
+
+    <script>
+        (function () {
+            const selector = document.getElementById("active_edit_lang");
+            const panels = document.querySelectorAll("[data-lang-panel]");
+            function syncPanels() {
+                const active = selector.value;
+                panels.forEach(function (panel) {
+                    panel.hidden = panel.getAttribute("data-lang-panel") !== active;
+                });
+            }
+            if (selector) {
+                selector.addEventListener("change", syncPanels);
+                syncPanels();
+            }
+
+            const copyBtn = document.getElementById("copy-default-cat-lang-btn");
+            if (copyBtn && selector) {
+                const defaultCode = "{{ default_language_code }}";
+                copyBtn.addEventListener("click", function () {
+                    const targetCode = selector.value;
+                    if (targetCode === defaultCode) return;
+                    const srcName = document.getElementById("name_" + defaultCode);
+                    const dstName = document.getElementById("name_" + targetCode);
+                    if (srcName && dstName && !dstName.value.trim()) dstName.value = srcName.value;
+                });
+            }
+        })();
+    </script>
 {% endblock %}

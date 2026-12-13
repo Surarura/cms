@@ -2,22 +2,24 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
-from starlette.datastructures import FormData
+from sqlalchemy.orm import Session, selectinload
+from starlette.datastructures import FormData, UploadFile
 
 from app.admin import (
-    LANGUAGES,
     SAVED_STATUSES,
     AdminForm,
     DatabaseSession,
     back_to_list,
+    default_language_code,
     display_name,
     ensure_languages,
+    parse_display_order,
     render_admin_page,
     require_local,
     selected_language,
 )
 from app.admin_text import ADMIN_TEXT
+from app.media import remove_uploaded_image, save_uploaded_image
 from app.models import Category, CategoryTranslation, game_categories
 
 router = APIRouter(
@@ -34,17 +36,80 @@ def find_category(request: Request, session: Session, category_id: int) -> Categ
     return category
 
 
+def descendant_category_ids(
+    all_categories: list[Category], 
+    root_id: int
+) -> set[int]:
+    children_map: dict[int | None, list[int]] = {}
+    for cat in all_categories:
+        children_map.setdefault(cat.parent_id, []).append(cat.category_id)
+    blocked: set[int] = set()
+    stack = [root_id]
+    
+    while stack: 
+        current = stack.pop()
+        if current in blocked:
+            continue
+        blocked.add(current)
+        stack.extend(children_map.get(current, []))
+    return blocked
+
 def category_editor(
     request: Request,
+    session: Session,
     category: Category | None = None,
-    names: dict[str, str] | None = None,
+    form: FormData | None = None,
     error: str | None = None,
 ):
-    if names is None:
+    lang = selected_language(request)
+    text = ADMIN_TEXT[lang]
+    languages = ensure_languages(session)
+    language_codes = [code for code, _ in languages]
+    
+    all_categories = session.scalars(
+        select(Category)
+        .order_by(Category.display_order, Category.category_id)
+        .options(selectinload(Category.translations))
+    ).all()
+    
+    blocked_parent_ids = (
+        descendant_category_ids(all_categories, category.category_id) if category is not None else set()
+    )
+    
+    parent_options = [
+        (
+            str(cat.category_id),
+            display_name(cat, lang, f"{text['category']} #{cat.category_id}"),
+        )
+        for cat in all_categories if cat.category_id not in blocked_parent_ids
+    ]
+    
+    if form is None:
         names = (
             {translation.language_code: translation.name for translation in category.translations}
             if category is not None else {}
         )
+        form_values = {
+            "parent_id": str(category.parent_id) if (category and category.parent_id) else "",
+            "display_order": category.display_order if category is not None else 0,
+            "is_featured": category.is_featured if category is not None else False,
+            "image_path": category.image_path if category is not None else None,
+        }
+    else:
+        names = {
+            code: str(form.get(f"name_{code}", "")) for code in language_codes
+        }
+        form_values = {
+            "parent_id": str(form.get("parent_id", "")),
+            "display_order": str(form.get("display_order", "0")),
+            "is_featured": "is_featured" in form,
+            "image_path": category.image_path if category is not None else None,
+        }
+    
+    active_edit_lang = str(form.get("active_edit_lang", "")) if form is not None else ""
+    if active_edit_lang not in language_codes:
+        active_edit_lang = lang if lang in language_codes else language_codes[0]
+        
     action = (
         request.url_for("admin_category_create")
         if category is None
@@ -56,32 +121,114 @@ def category_editor(
         title="add_category" if category is None else "edit_category",
         section="categories",
         status_code=422 if error else 200,
-        action=action.include_query_params(lang=selected_language(request)),
+        action=action.include_query_params(lang=lang),
         names=names,
+        form_values=form_values,
+        parent_options=parent_options,
+        languages=languages,
+        default_language_code=default_language_code(languages, lang),
+        active_edit_lang=active_edit_lang,
         error=error,
     )
 
 
-def save_category(request: Request, session: Session, form: FormData, category: Category | None = None):
-    text = ADMIN_TEXT[selected_language(request)]
-    names = {code: str(form.get(f"name_{code}", "")).strip() for code in LANGUAGES}
-    if not all(names.values()):
-        return category_editor(request, category, names, text["category_names_required"])
-    if any(len(name) > 255 for name in names.values()):
-        return category_editor(request, category, names, text["category_name_length"])
+async def save_category(
+    request: Request, 
+    session: Session, 
+    form: FormData, 
+    category: Category | None = None
+):
+    lang = selected_language(request)
+    text = ADMIN_TEXT[lang]
+    languages = ensure_languages(session)
+    language_codes = [code for code, _ in languages]
+    fallback_code = default_language_code(languages, lang)
+    
+    names = {code: str(form.get(f"name_{code}", "")).strip() for code in language_codes}
+    
+    donor_code = fallback_code if names.get(fallback_code) else next(
+        (code for code in language_codes if names.get(code)),
+        None,
+    )
+        
+    if donor_code is not None and len(language_codes) > 2:
+        for code in language_codes:
+            if not names[code]:
+                names[code] = names[donor_code]
 
-    ensure_languages(session)
+    all_categories = session.scalars(select(Category)).all()
+    
+    blocked_parent_ids = (
+        descendant_category_ids(all_categories, category.category_id)
+        if category is not None else set()
+    )
+    
+    valid_parent_ids = {
+        cat.category_id for cat in all_categories if cat.category_id not in blocked_parent_ids
+    }
+    
+    new_image_path: str | None = None
+    
+    try:
+        if not any(names.values()):
+            raise ValueError(text["category_names_required"])
+        for code, name in names.items():
+            if len(name) > 255:
+                raise ValueError(text["category_name_length"].format(code=code.upper()))
+        
+        raw_parent = str(form.get("parent_id", "")).strip()
+        parent_id: int | None = None
+        if raw_parent:
+            try:
+                parent_id = int(raw_parent)
+            except ValueError:
+                raise ValueError(text["invalid_parent_category"]) from None
+            if parent_id not in valid_parent_ids:
+                raise ValueError(text["invalid_parent_category"])
+            
+        display_order = parse_display_order(str(form.get("display_order", "")).strip() or "0", text)
+        
+        upload = form.get("image_file")
+        if isinstance(upload, UploadFile):
+            new_image_path = await save_uploaded_image(
+                upload,
+                invalid_format_error=text["invalid_image_format"],
+                too_large_error=text["image_too_large"],
+            )
+    except ValueError as error:
+        if new_image_path:
+            remove_uploaded_image(new_image_path)
+        return category_editor(request, session, category, form, str(error))
+    
     is_new = category is None
     if category is None:
         category = Category()
         session.add(category)
+        
+    old_image_path = category.image_path
+    if new_image_path is not None:
+        category.image_path = new_image_path
+    elif "remove_image" in form:
+        category.image_path = None
+    
+    category.parent_id = parent_id
+    category.display_order = display_order
+    category.is_featured = "is_featured" in form
+        
     translations = {translation.language_code: translation for translation in category.translations}
     for code, name in names.items():
-        if code in translations:
-            translations[code].name = name
-        else:
-            category.translations.append(CategoryTranslation(language_code=code, name=name))
+        existing = translations.get(code)
+        if name:
+            if existing is not None:
+                existing.name = name
+            else:
+                category.translations.append(CategoryTranslation(language_code=code, name=name))
+        elif existing is not None:
+            category.translations.remove(existing)
+            
     session.commit()
+    if old_image_path and old_image_path != category.image_path:
+        remove_uploaded_image(old_image_path)
     return back_to_list(request, "created" if is_new else "updated", route="admin_categories")
 
 
@@ -120,11 +267,33 @@ def list_categories(request: Request, session: DatabaseSession, status: str = ""
         .where(game_categories.c.category_id == Category.category_id)
         .scalar_subquery()
     )
-    category_rows = session.execute(
-        select(Category.category_id, CategoryTranslation.name, game_count)
-        .outerjoin(Category.translations.and_(CategoryTranslation.language_code == language))
+    all_categories = session.scalars(
+        select(Category)
         .order_by(Category.display_order, Category.category_id)
+        .options(selectinload(Category.translations))
     ).all()
+    
+    counts = dict(
+        session.execute(
+            select(Category.category_id, game_count)
+        ).all()
+    )
+    
+    names_by_id = {
+        cat.category_id: display_name(cat, language, f"{text['category']} #{cat.category_id}")
+        for cat in all_categories
+    }
+    
+    category_rows = [
+        (
+            cat.category_id,
+            names_by_id[cat.category_id],
+            names_by_id.get(cat.parent_id) if cat.parent_id else None,
+            cat.is_featured,
+            counts.get(cat.category_id, 0),
+        )
+        for cat in all_categories
+    ]
     return render_admin_page(
         request,
         "categories",
@@ -136,23 +305,23 @@ def list_categories(request: Request, session: DatabaseSession, status: str = ""
 
 
 @router.get("/new", name="admin_category_new")
-def new_category(request: Request):
-    return category_editor(request)
+def new_category(request: Request, session: DatabaseSession):
+    return category_editor(request, session)
 
 
 @router.post("/new", name="admin_category_create")
-def create_category(request: Request, session: DatabaseSession, form: AdminForm):
-    return save_category(request, session, form)
+async def create_category(request: Request, session: DatabaseSession, form: AdminForm):
+    return await save_category(request, session, form)
 
 
 @router.get("/{category_id}/edit", name="admin_category_edit")
 def edit_category(request: Request, session: DatabaseSession, category_id: int):
-    return category_editor(request, find_category(request, session, category_id))
+    return category_editor(request, session, find_category(request, session, category_id))
 
 
 @router.post("/{category_id}/edit", name="admin_category_update")
-def update_category(request: Request, session: DatabaseSession, category_id: int, form: AdminForm):
-    return save_category(request, session, form, find_category(request, session, category_id))
+async def update_category(request: Request, session: DatabaseSession, category_id: int, form: AdminForm):
+    return await save_category(request, session, form, find_category(request, session, category_id))
 
 
 @router.get("/{category_id}/delete", name="admin_category_confirm_delete")
@@ -167,6 +336,7 @@ def delete_category(request: Request, session: DatabaseSession, category_id: int
     reason = category_deletion_reason(session, category_id)
     if reason:
         return category_delete_page(request, category, reason, status_code=409)
+    old_image_path = category.image_path
     session.delete(category)
     try:
         session.commit()
@@ -174,4 +344,5 @@ def delete_category(request: Request, session: DatabaseSession, category_id: int
         session.rollback()
         reason = category_deletion_reason(session, category_id) or "category_delete_conflict"
         return category_delete_page(request, category, reason, status_code=409)
+    remove_uploaded_image(old_image_path)
     return back_to_list(request, "deleted", route="admin_categories")

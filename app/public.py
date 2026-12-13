@@ -122,12 +122,34 @@ def catalog(
         .limit(GAMES_PER_PAGE)
     )
 
-    categories = session.scalars(
-        select(CategoryTranslation)
-        .join(Category, CategoryTranslation.category_id == Category.category_id)
+    category_rows = session.execute(
+        select(Category.category_id, Category.parent_id, CategoryTranslation.name)
+        .join(CategoryTranslation, CategoryTranslation.category_id == Category.category_id)
         .where(CategoryTranslation.language_code == language)
         .order_by(Category.display_order, Category.category_id)
     ).all()
+    
+    by_parent: dict[int | None, list[tuple[int, str]]] = {}
+    known_ids = {row.category_id for row in category_rows}
+    for row in category_rows:
+        parent_key = row.parent_id if row.parent_id in known_ids else None
+        by_parent.setdefault(parent_key, []).append((row.category_id, row.name))
+        
+    categories: list[dict] = []
+    
+    def append_category_branch(parent_id: int | None, depth: int) -> None:
+        for cat_id, cat_name in by_parent.get(parent_id, []):
+            categories.append(
+                {
+                    "category_id": cat_id,
+                    "name": cat_name,
+                    "is_subcategory": depth > 0
+                }
+                
+            )
+            append_category_branch(cat_id, depth + 1)
+    
+    append_category_branch(None, 0)
 
     return request.app.state.templates.TemplateResponse(
         request=request,

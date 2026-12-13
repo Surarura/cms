@@ -2,142 +2,140 @@
 <html lang="{{ lang }}">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     {% set is_admin_view = (page == 'admin_games') or (admin_section is defined) %}
-    {% set nav = text %}
+    {% if site_config is not defined or nav_pages is not defined or available_languages is not defined or text is not defined %}
+        {% set _layout_data = admin_layout_context(request, lang) %}
+        {% set site_config = _layout_data['site_config'] %}
+        {% set nav_pages = _layout_data['nav_pages'] %}
+        {% set available_languages = _layout_data['available_languages'] %}
+        {% set nav = _layout_data['text'] %}
+    {% else %}
+        {% set nav = text %}
+    {% endif %}
     {% set brand_name = get_config(site_config, 'site_name', lang, 'LUGX') %}
     <title>{% block title %}{{ nav[page] if page in nav else brand_name }} · {{ brand_name }}{% endblock %}</title>
-    <link rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
-          integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX"
-          crossorigin="anonymous">
+
+    <link href="{{ url_for('static', path='lugx/vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', path='lugx/assets/css/fontawesome.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='lugx/assets/css/templatemo-lugx-gaming.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='lugx/assets/css/animate.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', path='site.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', path='lugx.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='lugx-cms.css') }}">
 </head>
-<body class="lugx-body">
-    <header class="lugx-header">
-        <div class="container lugx-header-inner">
-            <a class="lugx-brand" href="{{ url_for('home').include_query_params(lang=lang) }}">
-                <span class="lugx-brand-icon" aria-hidden="true">
-                    <svg viewBox="0 0 40 40" width="36" height="36" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <circle cx="20" cy="20" r="18" fill="#ffffff"/>
-                        <path d="M12 12L28 28M28 12L12 28" stroke="#0071f8" stroke-width="4.5" stroke-linecap="round"/>
-                    </svg>
-                </span>
-                <span>{{ brand_name }}</span>
-            </a>
+<body>
+    <div id="js-preloader" class="js-preloader">
+        <div class="preloader-inner">
+            <span class="dot"></span>
+            <div class="dots">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </div>
 
-            <button class="lugx-nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav-group">
-                Menu
-            </button>
+    <header class="header-area header-sticky {% if is_admin_view %}background-header{% endif %}">
+        <div class="container">
+            <div class="row">
+                <div class="col-12">
+                    <nav class="main-nav" aria-label="{{ nav.navigation }}">
+                        <a href="{{ url_for('home').include_query_params(lang=lang) }}" class="logo">
+                            <img src="{{ url_for('static', path='lugx/assets/images/logo.png') }}"
+                                 alt="{{ brand_name }}"
+                                 style="width: 158px;"
+                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';">
+                            <h1 style="display:none;">{{ brand_name }}</h1>
+                        </a>
 
-            <div class="lugx-nav-group" id="primary-nav-group">
-                <nav aria-label="{{ nav.navigation }}">
-                    <ul class="lugx-nav">
-                        <li>
-                            <a class="lugx-nav-link"
-                               href="{{ url_for('home').include_query_params(lang=lang) }}"
-                               {% if page == 'home' %}aria-current="page"{% endif %}>{{ nav.home }}</a>
-                        </li>
-                        <li>
-                            <a class="lugx-nav-link"
-                               href="{{ url_for('catalog').include_query_params(lang=lang) }}"
-                               {% if page == 'catalog' %}aria-current="page"{% endif %}>{{ nav.catalog }}</a>
-                        </li>
-                        {% for item in nav_pages %}
-                            <li class="{% if item.children %}lugx-nav-dropdown{% endif %}">
-                                <a class="lugx-nav-link"
-                                   href="{{ url_for('page_detail', slug=item.slug).include_query_params(lang=lang) }}"
-                                   {% if page == 'page:' ~ item.slug %}aria-current="page"{% endif %}>
-                                    {{ item.title }}
-                                    {% if item.children %}<span aria-hidden="true">▾</span>{% endif %}
-                                </a>
-                                {% if item.children %}
-                                    <div class="lugx-dropdown-menu">
-                                        {% for child in item.children %}
-                                            <a href="{{ url_for('page_detail', slug=child.slug).include_query_params(lang=lang) }}"
-                                               {% if page == 'page:' ~ child.slug %}aria-current="page"{% endif %}>
-                                                {{ child.title }}
-                                            </a>
-                                        {% endfor %}
-                                    </div>
-                                {% endif %}
+                        <ul class="nav">
+                            <li>
+                                <a href="{{ url_for('home').include_query_params(lang=lang) }}"
+                                   class="{% if page == 'home' %}active{% endif %}">{{ nav.home }}</a>
                             </li>
-                        {% endfor %}
-                        <li>
-                            <a class="lugx-nav-link"
-                               href="{{ url_for('contact').include_query_params(lang=lang) }}"
-                               {% if page == 'contact' %}aria-current="page"{% endif %}>{{ nav.contact }}</a>
-                        </li>
-                    </ul>
-                </nav>
-
-                <nav class="lugx-lang-switch" aria-label="{{ nav.language }}">
-                    {% for code, label in available_languages %}
-                        <a href="{{ request.url.include_query_params(lang=code) }}"
-                           lang="{{ code }}" hreflang="{{ code }}" aria-label="{{ label }}"
-                           {% if lang == code %}aria-current="true"{% endif %}>{{ code | upper }}</a>
-                    {% endfor %}
-                </nav>
-
-                {% if is_local(request) %}
-                    <a class="lugx-btn-accent ms-lg-2"
-                       href="{{ url_for('admin_games').include_query_params(lang=lang) }}"
-                       {% if is_admin_view %}aria-current="page"{% endif %}>
-                        {{ nav.manage }}
-                    </a>
-                {% endif %}
+                            <li>
+                                <a href="{{ url_for('catalog').include_query_params(lang=lang) }}"
+                                   class="{% if page == 'catalog' %}active{% endif %}">{{ nav.catalog }}</a>
+                            </li>
+                            {% for item in nav_pages %}
+                                <li class="{% if item.children %}has-sub{% endif %}">
+                                    <a href="{{ url_for('page_detail', slug=item.slug).include_query_params(lang=lang) }}"
+                                       class="{% if page == 'page:' ~ item.slug %}active{% endif %}">
+                                        {{ item.title }}
+                                    </a>
+                                    {% if item.children %}
+                                        <ul class="sub-menu">
+                                            {% for child in item.children %}
+                                                <li>
+                                                    <a href="{{ url_for('page_detail', slug=child.slug).include_query_params(lang=lang) }}">
+                                                        {{ child.title }}
+                                                    </a>
+                                                </li>
+                                            {% endfor %}
+                                        </ul>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                            <li>
+                                <a href="{{ url_for('contact').include_query_params(lang=lang) }}"
+                                   class="{% if page == 'contact' %}active{% endif %}">{{ nav.contact }}</a>
+                            </li>
+                            <li class="cms-lang-item" aria-label="{{ nav.language }}">
+                                {% for code, label in available_languages %}
+                                    <a href="{{ request.url.include_query_params(lang=code) }}"
+                                       lang="{{ code }}"
+                                       hreflang="{{ code }}"
+                                       title="{{ label }}"
+                                       class="{% if lang == code %}active{% endif %}">{{ code | upper }}</a>
+                                {% endfor %}
+                            </li>
+                            {% if is_local(request) %}
+                                <li>
+                                    <a href="{{ url_for('admin_games').include_query_params(lang=lang) }}"
+                                       class="{% if is_admin_view %}active{% endif %}">{{ nav.manage }}</a>
+                                </li>
+                            {% endif %}
+                        </ul>
+                        <a class="menu-trigger">
+                            <span>Menu</span>
+                        </a>
+                    </nav>
+                </div>
             </div>
         </div>
     </header>
 
-    <main class="lugx-main">
-        {% if is_admin_view %}
-            <div class="container">
-                <div class="lugx-admin-surface">
-                    {% block section_nav %}{% endblock %}
-                    {% block content %}{% endblock %}
-                </div>
+    {% if is_admin_view %}
+        <main class="container cms-admin-wrapper">
+            <div class="cms-admin-box">
+                {% block section_nav %}{% endblock %}
+                {% block content %}{% endblock %}
             </div>
-        {% else %}
-            {% block public_content %}{% endblock %}
-        {% endif %}
-    </main>
+        </main>
+    {% else %}
+        {% block public_content %}{% endblock %}
+    {% endif %}
 
-    <footer class="lugx-footer">
+    <footer class="cms-footer">
         <div class="container">
-            {% set contact_address = get_config(site_config, 'contact_address', lang) %}
-            {% set contact_phone = get_config(site_config, 'contact_phone', lang) %}
-            {% set contact_email = get_config(site_config, 'contact_email', lang) %}
-            {% if contact_address or contact_phone or contact_email %}
-                <div class="lugx-footer-contact">
-                    {% if contact_address %}
-                        <span>{{ contact_address }}</span>
-                    {% endif %}
-                    {% if contact_phone %}
-                        <a href="tel:{{ contact_phone | replace(' ', '') }}">{{ contact_phone }}</a>
-                    {% endif %}
-                    {% if contact_email %}
-                        <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>
-                    {% endif %}
-                </div>
-            {% endif %}
-            <p class="lugx-footer-copy">
-                {{ get_config(site_config, 'footer_copyright', lang, 'Copyright © 2026 ' ~ brand_name) }}
-            </p>
+            <div class="col-lg-12">
+                {% set contact_address = get_config(site_config, 'contact_address', lang) %}
+                {% set contact_phone = get_config(site_config, 'contact_phone', lang) %}
+                {% set contact_email = get_config(site_config, 'contact_email', lang) %}
+                {% if contact_address or contact_phone or contact_email %}
+                    <p class="cms-footer-contact">
+                        {% if contact_address %}{{ contact_address }}{% endif %}
+                        {% if contact_phone %} · <a href="tel:{{ contact_phone | replace(' ', '') }}">{{ contact_phone }}</a>{% endif %}
+                        {% if contact_email %} · <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>{% endif %}
+                    </p>
+                {% endif %}
+                <p>{{ get_config(site_config, 'footer_copyright', lang, 'Copyright © 2026 ' ~ brand_name) }}</p>
+            </div>
         </div>
     </footer>
 
-    <script>
-        (function () {
-            const toggle = document.querySelector(".lugx-nav-toggle");
-            const group = document.getElementById("primary-nav-group");
-            if (!toggle || !group) return;
-            toggle.addEventListener("click", function () {
-                const isOpen = group.classList.toggle("is-open");
-                toggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
-            });
-        })();
-    </script>
+    <script src="{{ url_for('static', path='lugx/vendor/jquery/jquery.min.js') }}"></script>
+    <script src="{{ url_for('static', path='lugx/vendor/bootstrap/js/bootstrap.min.js') }}"></script>
+    <script src="{{ url_for('static', path='lugx/assets/js/custom.js') }}"></script>
 </body>
 </html>

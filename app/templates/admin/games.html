@@ -16,6 +16,7 @@
                         <th scope="col">{{ admin_text.game }}</th>
                         <th scope="col">{{ admin_text.price }}</th>
                         <th scope="col">{{ admin_text.visibility }}</th>
+                        <th scope="col">{{ admin_text.featured }}</th>
                         <th scope="col">{{ admin_text.actions }}</th>
                     </tr>
                 </thead>
@@ -32,6 +33,7 @@
                                 {% endif %}
                             </td>
                             <td>{{ admin_text.visible if game.is_visible else admin_text.hidden }}</td>
+                            <td>{{ admin_text.yes if game.is_featured else admin_text.no }}</td>
                             <td class="manage-row-actions">
                                 <a href="{{ url_for('admin_game_edit', game_id=game.game_id).include_query_params(lang=lang) }}"
                                    aria-label="{{ admin_text.edit }} {{ name }}">{{ admin_text.edit }}</a>

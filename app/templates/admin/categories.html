@@ -14,21 +14,24 @@
                 <thead>
                     <tr>
                         <th scope="col">{{ admin_text.name }}</th>
+                        <th scope="col">{{ admin_text.parent_category }}</th>
+                        <th scope="col">{{ admin_text.featured }}</th>
                         <th scope="col">{{ admin_text.games }}</th>
                         <th scope="col">{{ admin_text.actions }}</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {% for category_id, name, game_count in categories %}
-                        {% set category_name = name or (admin_text.category ~ ' #' ~ category_id) %}
+                    {% for id, name, parent_name, is_featured, game_count in categories %}
                         <tr>
-                            <th scope="row">{{ category_name }}</th>
+                            <th scope="row">{{ name }}</th>
+                            <td>{{ parent_name or '—' }}</td>
+                            <td>{{ admin_text.yes if is_featured else admin_text.no }}</td>
                             <td>{{ game_count }}</td>
                             <td class="manage-row-actions">
-                                <a href="{{ url_for('admin_category_edit', category_id=category_id).include_query_params(lang=lang) }}"
-                                   aria-label="{{ admin_text.edit }} {{ category_name }}">{{ admin_text.edit }}</a>
-                                <a href="{{ url_for('admin_category_confirm_delete', category_id=category_id).include_query_params(lang=lang) }}"
-                                   aria-label="{{ admin_text.delete }} {{ category_name }}">{{ admin_text.delete }}</a>
+                                <a href="{{ url_for('admin_category_edit', category_id=id).include_query_params(lang=lang) }}"
+                                   aria-label="{{ admin_text.edit }} {{ name }}">{{ admin_text.edit }}</a>
+                                <a href="{{ url_for('admin_category_confirm_delete', category_id=id).include_query_params(lang=lang) }}"
+                                   aria-label="{{ admin_text.delete }} {{ name }}">{{ admin_text.delete }}</a>
                             </td>
                         </tr>
                     {% endfor %}
