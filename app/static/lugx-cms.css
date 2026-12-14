@@ -231,3 +231,78 @@ footer.cms-footer .cms-footer-contact {
         padding-left: 20px;
     }
 }
+
+.wysiwyg-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 0;
+}
+
+.manage-form button.wysiwyg-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto !important;
+    min-width: 34px;
+    height: 32px;
+    padding: 0 10px;
+    margin: 0;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background-color: #f8fafc;
+    color: #1e293b;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.manage-form button.wysiwyg-btn:hover {
+    background-color: #e2e8f0;
+    border-color: #94a3b8;
+}
+
+.wysiwyg-editor {
+    width: 100%;
+    min-height: 120px;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background-color: #fff;
+    color: #1e293b;
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-y: auto;
+}
+
+.wysiwyg-editor:focus {
+    outline: 2px solid #0071f8;
+    border-color: #0071f8;
+}
+
+.wysiwyg-editor ul,
+.cms-rich-text ul {
+    list-style: disc outside !important;
+    padding-left: 22px !important;
+    margin: 8px 0 !important;
+}
+
+.wysiwyg-editor ol,
+.cms-rich-text ol {
+    list-style: decimal outside !important;
+    padding-left: 22px !important;
+    margin: 8px 0 !important;
+}
+
+.wysiwyg-editor ul li,
+.cms-rich-text ul li {
+    list-style-type: disc !important;
+    display: list-item !important;
+}
+
+.wysiwyg-editor ol li,
+.cms-rich-text ol li {
+    list-style-type: decimal !important;
+    display: list-item !important;
+}
