@@ -1,0 +1,43 @@
+{% extends "admin/base.html" %}
+
+{% block content %}
+    <h1>{{ title }}</h1>
+
+    {% if message %}
+        <p class="manage-status" role="status">{{ message }}</p>
+    {% endif %}
+    {% if error %}
+        <p class="manage-error" role="alert">{{ error }}</p>
+    {% endif %}
+
+    <form class="manage-form" method="post" action="{{ url_for('admin_language_create').include_query_params(lang=lang) }}">
+        <fieldset>
+            <label for="language_code">{{ admin_text.language_code }}</label>
+            <input id="language_code" name="language_code" type="text" maxlength="2" required placeholder="de">
+
+            <label for="language_name">{{ admin_text.name }}</label>
+            <input id="language_name" name="language_name" type="text" maxlength="60" required placeholder="Deutsch">
+
+            <button type="submit" class="manage-button">{{ admin_text.add_language }}</button>
+        </fieldset>
+    </form>
+
+    <div class="manage-table">
+        <table>
+            <thead>
+                <tr>
+                    <th>{{ admin_text.language_code }}</th>
+                    <th>{{ admin_text.name }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for code, name in languages %}
+                    <tr>
+                        <td>{{ code }}</td>
+                        <td>{{ name }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

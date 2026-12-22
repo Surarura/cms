@@ -33,7 +33,7 @@ router = APIRouter(
 def find_category(request: Request, session: Session, category_id: int) -> Category:
     category = session.get(Category, category_id)
     if category is None:
-        raise HTTPException(404, ADMIN_TEXT[selected_language(request)]["category_not_found"])
+        raise HTTPException(404, ADMIN_TEXT.get(selected_language(request), ADMIN_TEXT["en"])["category_not_found"])
     return category
 
 
@@ -64,7 +64,7 @@ def category_editor(
     error: str | None = None,
 ):
     lang = selected_language(request)
-    text = ADMIN_TEXT[lang]
+    text = ADMIN_TEXT.get(lang, ADMIN_TEXT["en"])
     languages = ensure_languages(session, admin.administrator_id)
     language_codes = [code for code, _ in languages]
     
@@ -142,7 +142,7 @@ async def save_category(
     category: Category | None = None
 ):
     lang = selected_language(request)
-    text = ADMIN_TEXT[lang]
+    text = ADMIN_TEXT.get(lang, ADMIN_TEXT["en"])
     admin_id = admin.administrator_id
     languages = ensure_languages(session, admin_id)
     language_codes = [code for code, _ in languages]
@@ -252,7 +252,7 @@ def category_deletion_reason(session: Session, category_id: int) -> str | None:
 
 def category_delete_page(request: Request, category: Category, reason: str | None = None, status_code: int = 200):
     language = selected_language(request)
-    text = ADMIN_TEXT[language]
+    text = ADMIN_TEXT.get(language, ADMIN_TEXT["en"])
     return render_admin_page(
         request,
         "category_delete",
@@ -268,7 +268,7 @@ def category_delete_page(request: Request, category: Category, reason: str | Non
 @router.get("", name="admin_categories")
 def list_categories(request: Request, session: DatabaseSession, status: str = ""):
     language = selected_language(request)
-    text = ADMIN_TEXT[language]
+    text = ADMIN_TEXT.get(language, ADMIN_TEXT["en"])
     game_count = (
         select(func.count())
         .where(game_categories.c.category_id == Category.category_id)

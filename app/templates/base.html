@@ -80,14 +80,12 @@
                                 <a href="{{ url_for('contact').include_query_params(lang=lang) }}"
                                    class="{% if page == 'contact' %}active{% endif %}">{{ nav.contact }}</a>
                             </li>
-                            <li class="cms-lang-item" aria-label="{{ nav.language }}">
-                                {% for code, label in available_languages %}
-                                    <a href="{{ request.url.include_query_params(lang=code) }}"
-                                       lang="{{ code }}"
-                                       hreflang="{{ code }}"
-                                       title="{{ label }}"
-                                       class="{% if lang == code %}active{% endif %}">{{ code | upper }}</a>
-                                {% endfor %}
+                            <li class="cms-lang-item">
+                                <select id="cms-language-select" class="cms-language-select" aria-label="{{ nav.language }}" autocomplete="off">
+                                    {% for code, label in available_languages %}
+                                        <option value="{{ request.url.include_query_params(lang=code) }}" title="{{ label }}" {% if lang == code %}selected{% endif %}>{{ code | upper }}</option>
+                                    {% endfor %}
+                                </select>
                             </li>
                             {% if is_admin_authenticated(request) %}
                                 <li>
@@ -144,5 +142,28 @@
     <script src="{{ url_for('static', path='lugx/vendor/jquery/jquery.min.js') }}"></script>
     <script src="{{ url_for('static', path='lugx/vendor/bootstrap/js/bootstrap.min.js') }}"></script>
     <script src="{{ url_for('static', path='lugx/assets/js/custom.js') }}"></script>
+    <script>
+        const languageSelect = document.getElementById("cms-language-select");
+
+        function syncLanguageSelect() {
+            const currentOption = Array.from(languageSelect.options).find(option => option.defaultSelected);
+            if (currentOption) {
+                languageSelect.value = currentOption.value;
+            }
+        }
+
+        languageSelect.addEventListener("change", function () {
+            const targetUrl = this.value;
+            syncLanguageSelect();
+            window.location.assign(targetUrl);
+        });
+
+        window.addEventListener("pageshow", function () {
+            syncLanguageSelect();
+            window.setTimeout(syncLanguageSelect, 0);
+        });
+
+        syncLanguageSelect();
+    </script>
 </body>
 </html>

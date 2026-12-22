@@ -16,6 +16,7 @@ from app.database import engine
 from app.models import Base
 from app.public import router as public_router
 from app.site import admin_layout_context, discount_percent, get_config, resolve_image_url
+from app.admin_languages import router as language_router
 
 APP_DIR = Path(__file__).resolve().parent
 SESSION_SECRET = os.environ.get("CMS_SESSION_SECRET", "dev-local-cms-secret-change-in-prod")
@@ -50,6 +51,7 @@ def create_app(db_engine: Engine = engine) -> FastAPI:
     application.include_router(auth_router)
     application.include_router(game_admin_router)
     application.include_router(category_router)
+    application.include_router(language_router)
     return application
 
 

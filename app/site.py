@@ -155,10 +155,18 @@ def resolve_language(session: Session, requested_language: str | None) -> tuple[
         raise HTTPException(422, fallback_text["language_not_supported"])
     return requested_language, languages
 
+def resolve_request_language(request: Request) -> str:
+    with Session(request.app.state.db_engine) as session:
+        language, _ = resolve_language(session, request.query_params.get("lang"))
+    return language
+
 
 def pick_translation(translations: list, language: str):
     for translation in translations:
         if translation.language_code == language:
+            return translation
+    for translation in translations:
+        if translation.language_code == "en":
             return translation
     return translations[0] if translations else None
 
@@ -169,11 +177,15 @@ def load_site_config(session: Session) -> dict[str, str]:
 
 
 def get_config(site_config: dict[str, str], key: str, language: str | None = None, default: str = "") -> str:
-    """Pobiera parametr konfiguracyjny z bazy: najpierw `<key>.<lang>`, potem `<key>_<lang>`, potem `<key>`."""
+    """Pobiera ustawienie w wybranym języku, z angielską wersją domyślną dla dodatkowych języków."""
     if language:
-        for localized_key in (f"{key}.{language}", f"{key}_{language}"):
-            if localized_key in site_config and site_config[localized_key] != "":
-                return site_config[localized_key]
+        languages = [language]
+        if language not in DEFAULT_UI_TEXT:
+            languages.append("en")
+        for translation_language in languages:
+            for localized_key in (f"{key}.{translation_language}", f"{key}_{translation_language}"):
+                if localized_key in site_config and site_config[localized_key] != "":
+                    return site_config[localized_key]
     if key in site_config and site_config[key] != "":
         return site_config[key]
     return default
@@ -181,13 +193,18 @@ def get_config(site_config: dict[str, str], key: str, language: str | None = Non
 
 def resolve_ui_text(site_config: dict[str, str], language: str) -> dict[str, str]:
     """Łączy domyślne etykiety z nadpisaniami `ui.<klucz>.<lang>` zapisanymi w bazie."""
-    ui_text = dict(DEFAULT_UI_TEXT.get(language) or DEFAULT_UI_TEXT["en"])
-    suffix = f".{language}"
-    for key, value in site_config.items():
-        if key.startswith("ui.") and key.endswith(suffix):
-            ui_key = key[3 : -len(suffix)]
-            if ui_key and value:
-                ui_text[ui_key] = value
+    base_language = language if language in DEFAULT_UI_TEXT else "en"
+    ui_text = dict(DEFAULT_UI_TEXT[base_language])
+    languages = [base_language]
+    if language != base_language:
+        languages.append(language)
+    for translation_language in languages:
+        suffix = f".{translation_language}"
+        for key, value in site_config.items():
+            if key.startswith("ui.") and key.endswith(suffix):
+                ui_key = key[3 : -len(suffix)]
+                if ui_key and value:
+                    ui_text[ui_key] = value
     return ui_text
 
 

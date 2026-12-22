@@ -1,4 +1,5 @@
 import re
+from collections.abc import AsyncIterator
 from decimal import Decimal
 from typing import Annotated
 
@@ -14,19 +15,19 @@ from app.auth import require_admin
 from app.database import get_session
 from app.media import remove_uploaded_image, sanitize_description_html, save_uploaded_image
 from app.models import Administrator, Category, Game, GameTranslation, Language
-from app.site import DEFAULT_LANGUAGES, admin_layout_context, load_languages
+from app.site import DEFAULT_LANGUAGES, admin_layout_context, load_languages, resolve_request_language
 
 GAME_SCALAR_FIELDS = ("price", "promotional_price", "display_order")
 SAVED_STATUSES = {"created", "updated", "deleted"}
 
 
 def selected_language(request: Request) -> str:
-    return "en" if request.query_params.get("lang") == "en" else "pl"
+    return resolve_request_language(request)
 
 
-async def read_form(request: Request) -> FormData:
+async def read_form(request: Request) -> AsyncIterator[FormData]:
     async with request.form(max_files=1, max_part_size=6 * 1024 * 1024) as form:
-        return form
+        yield form
 
 
 router = APIRouter(
@@ -55,7 +56,7 @@ def display_name(game_or_category: Game | Category, language: str, fallback: str
 def find_game(request: Request, session: Session, game_id: int) -> Game:
     game = session.get(Game, game_id)
     if game is None:
-        raise HTTPException(404, ADMIN_TEXT[selected_language(request)]["not_found"])
+        raise HTTPException(404, ADMIN_TEXT.get(selected_language(request), ADMIN_TEXT["en"])["not_found"])
     return game
 
 
@@ -69,7 +70,7 @@ def render_admin_page(
     **view_data,
 ):
     lang = selected_language(request)
-    text = ADMIN_TEXT[lang]
+    text = ADMIN_TEXT.get(lang, ADMIN_TEXT["en"])
     return request.app.state.templates.TemplateResponse(
         request=request,
         name=f"admin/{template}.html",
@@ -119,7 +120,7 @@ def render_game_editor(
     error: str | None = None,
 ):
     lang = selected_language(request)
-    text = ADMIN_TEXT[lang]
+    text = ADMIN_TEXT.get(lang, ADMIN_TEXT["en"])
     languages = ensure_languages(session, admin.administrator_id)
     language_codes = [code for code, _ in languages]
     categories = session.scalars(
@@ -220,7 +221,7 @@ async def save_game(
     game: Game | None = None
 ):
     lang = selected_language(request)
-    text = ADMIN_TEXT[lang]
+    text = ADMIN_TEXT.get(lang, ADMIN_TEXT["en"])
     admin_id = admin.administrator_id
     languages = ensure_languages(session, admin_id)
     language_codes = [code for code, _ in languages]
@@ -333,7 +334,7 @@ async def save_game(
 @router.get("", name="admin_games")
 def list_games(request: Request, session: DatabaseSession, status: str = ""):
     lang = selected_language(request)
-    text = ADMIN_TEXT[lang]
+    text = ADMIN_TEXT.get(lang, ADMIN_TEXT["en"])
     games = session.scalars(
         select(Game)
         .order_by(Game.display_order, Game.game_id)
@@ -371,7 +372,7 @@ async def update_game(request: Request, session: DatabaseSession, admin: Current
 @router.get("/{game_id}/delete", name="admin_game_confirm_delete")
 def confirm_delete(request: Request, session: DatabaseSession, game_id: int):
     lang = selected_language(request)
-    text = ADMIN_TEXT[lang]
+    text = ADMIN_TEXT.get(lang, ADMIN_TEXT["en"])
     game = find_game(request, session, game_id)
     return render_admin_page(
         request,

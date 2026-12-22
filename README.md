@@ -36,30 +36,34 @@ W systemie macOS lub Linux użyj `python3 -m venv .venv` i `.venv/bin/python` w 
 
 Domyślna lokalizacja bazy to `catalog.sqlite3` w katalogu projektu. Dodawanie, edycja i usuwanie zapisują w nim zmiany, które zobaczysz również po ponownym uruchomieniu serwera. Plik jest ignorowany przez Git. Możesz wskazać inny plik zmienną środowiskową `CMS_DB_PATH`. Ustaw ją przed importem i startem serwera.
 
-Tabele powstają przy starcie aplikacji lub przy imporcie. Polecenie `python -m app.seed` wstawia do pustego katalogu trzy gry z kategoriami i tłumaczeniami, domyślną konfigurację oraz podstronę „O nas”. Jeśli baza zawiera już gry lub kategorie, polecenie uzupełnia brakujące ustawienia i podstronę. Uruchom je także po aktualizacji starszej bazy, żeby menu i Kontakt miały przykładową treść.
+Tabele powstają przy starcie aplikacji lub przy imporcie. Polecenie `python -m app.seed` wstawia do pustego katalogu trzy gry z kategoriami i tłumaczeniami, domyślną konfigurację, konto demonstracyjne oraz podstronę „O nas”. Jeśli baza ma już aktualny schemat, polecenie uzupełnia brakujące dane startowe. Starsze bazy z inną strukturą wymagają migracji.
 
 ### Uruchomienie bazy pokazowej
 
-`catalog.pokaz.sqlite3` zawiera dziewięć gier z opisami PL/EN oraz podkategorię **Japońskie RPG**. Po instalacji zależności wskaż ten plik przy starcie serwera. Panel zapisuje zmiany do wybranego pliku.
+Plik `catalog.nowy.sqlite3` to lokalna baza pokazowa z dziewięcioma grami po migracji do schematu z tabelą administratorów i audytem. Po instalacji zależności wskaż ten plik przy starcie serwera. Panel zapisuje zmiany do wybranego pliku.
 
 ```powershell
-$env:CMS_DB_PATH = Join-Path (Get-Location).Path 'catalog.pokaz.sqlite3'
+$env:CMS_DB_PATH = Join-Path (Get-Location).Path 'catalog.nowy.sqlite3'
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --port 8001
 ```
 
 Otwórz [stronę główną bazy pokazowej](http://127.0.0.1:8001/).
 
+Na świeżej kopii repozytorium utwórz bazę z aktualnym schematem przez `app.seed` po ustawieniu `CMS_DB_PATH` na nowy plik. W repozytorium wcześniejsza baza `catalog.pokaz.sqlite3` wymaga migracji do tego schematu.
+
+[Przewodnik do drugiego pokazu](POKAZ_DRUGI_INKREMENT.md) zawiera kolejność prezentacji, mapę kodu, sposób pokazania tabel w SQLite Web oraz porównanie wymagań z raportem.
+
 ## Co działa
 
 - Katalog czyta widoczne gry z SQLite przez SQLAlchemy, według kolejności zapisanej w bazie. Wyświetla nazwy, krótkie opisy, ceny i kategorie.
 - Kliknięcie kategorii filtruje katalog według niej i jej podkategorii. Wyszukiwarka dopasowuje fragment nazwy zapisanej po polsku lub po angielsku, niezależnie od języka widoku. Katalog pokazuje do ośmiu gier na stronę.
-- Przełącznik PL/EN zachowuje bieżącą podstronę. Domyślnym językiem jest polski. W danej wersji wyświetlane są gry oraz etykiety kategorii z tłumaczeniem w wybranym języku.
+- Rozwijany przełącznik języków zachowuje bieżącą podstronę. Domyślnym językiem jest polski. W danej wersji wyświetlane są gry oraz etykiety kategorii z tłumaczeniem w wybranym języku.
 - Wiedźmin 3 należy do kategorii „Gry fabularne” i „Przygodowe”. Kategoria „Gry fabularne” zawiera także Cyberpunk 2077.
-- Lokalny ekran zarządzania grami umożliwia dodawanie, edycję i usuwanie gier oraz ustawianie cen promocyjnych.
-- W panelu można dodawać i edytować kategorie z nazwami PL/EN, przypisywać je do gier oraz usuwać nieużywane kategorie.
+- Panel wymaga logowania. Można zarządzać grami, promocjami, wyróżnieniami, grafikami oraz hierarchią kategorii.
+- Zakładka **Języki** dodaje wersje językowe i kopiuje istniejące tłumaczenia gier, kategorii i podstron. Interfejs dodatkowych języków korzysta z angielskich etykiet.
 - Strona główna pokazuje wyróżnione gry i kategorie. Szczegóły gry pokazują cenę, opis, kategorie i gry o wspólnych kategoriach.
 - „O nas” jest podstroną zapisaną w bazie. Kontakt i stopka korzystają z tych samych ustawień kontaktowych z SQLite.
-- Widoki publiczne mają oprawę w stylu LUGX z lokalnym arkuszem `lugx.css` i Bootstrapem 5 ładowanym z CDN. Przykładowe gry z pustym polem grafiki wyświetlają graficzne zastępniki.
+- Widoki publiczne mają oprawę LUGX z lokalnymi plikami szablonu, Bootstrapem 5 i arkuszem `lugx-cms.css`. Gry z pustym polem grafiki wyświetlają graficzne zastępniki.
 
 ## Struktura projektu
 
@@ -70,6 +74,9 @@ Otwórz [stronę główną bazy pokazowej](http://127.0.0.1:8001/).
 | [app/site.py](app/site.py) | Domyślne etykiety, wybór języka, pobieranie konfiguracji i budowanie menu podstron. |
 | [app/admin.py](app/admin.py) | Listę gier do zarządzania, formularze zapisu, walidację cen i usuwanie gier. |
 | [app/admin_categories.py](app/admin_categories.py) | Listę kategorii, zapis ich nazw PL/EN i sprawdzanie powiązań przed usunięciem. |
+| [app/admin_languages.py](app/admin_languages.py) | Dodawanie języków i kopiowanie tłumaczeń treści. |
+| [app/auth.py](app/auth.py) | Logowanie, wylogowanie, sesje oraz zmianę i reset hasła. |
+| [app/media.py](app/media.py) | Przesyłanie grafik i filtrowanie HTML opisów. |
 | [app/admin_text.py](app/admin_text.py) | Tłumaczenia panelu zarządzania, formularzy, komunikatów i błędów walidacji. |
 | [app/database.py](app/database.py) | Lokalizację pliku SQLite, konfigurację połączenia i sesje używane w żądaniach. |
 | [app/models.py](app/models.py) | Tabele, kolumny i relacje, np. `Game.categories` i `Game.translations`. |
@@ -81,7 +88,7 @@ Otwórz [stronę główną bazy pokazowej](http://127.0.0.1:8001/).
 | [app/templates/contact.html](app/templates/contact.html) | Dane kontaktowe prezentowane na podstronie Kontakt. |
 | [app/templates/page.html](app/templates/page.html) | Wspólny widok podstron CMS, np. „O nas”. |
 | [app/templates/admin/](app/templates/admin/) | Widoki zarządzania grami i kategoriami, w tym formularze i potwierdzenia usunięcia. |
-| [app/static/lugx.css](app/static/lugx.css) | Układ publiczny LUGX, karty, nawigację, stopkę i widoki szczegółowe. |
+| [app/static/lugx-cms.css](app/static/lugx-cms.css) | Dodatkowe style CMS dla układu LUGX, kart, nawigacji i panelu. |
 | [app/static/site.css](app/static/site.css) | Podstawowe style i pola, przyciski oraz tabele panelu zarządzania. |
 | [tests/test_catalog.py](tests/test_catalog.py) | Testy katalogu, zapisu danych i wersji językowych. |
 
@@ -185,11 +192,11 @@ W szablonach zapis `{{ ... }}` wstawia wartość danych, a `{% ... %}` steruje r
 
 ## Model danych
 
-Checkpoint obejmuje `games`, `categories`, `languages`, `game_translations`, `category_translations` i `game_categories`. Tabele tłumaczeń mają złożone klucze główne z identyfikatora obiektu i kodu języka. Tabela łącząca ma złożony klucz z identyfikatorów gry i kategorii.
+Modele obejmują 11 tabel z grami, kategoriami, językami, podstronami, konfiguracją i administratorami. Tabele tłumaczeń mają złożone klucze główne z identyfikatora obiektu i kodu języka. Tabela łącząca ma złożony klucz z identyfikatorów gry i kategorii.
 
-Nazwa `game_categories` pochodzi z rozdziału 4.2 raportu. Diagram używa wariantu `games_categories`. Kolumna `parent_id` pozwala filtrować katalog po kategorii i jej potomkach. Dalsze etapy obejmują edycję hierarchii w panelu i powiązania audytowe z kontami administratorów.
+Nazwa `game_categories` pochodzi z rozdziału 4.2 raportu. Diagram używa wariantu `games_categories`. Kolumna `parent_id` pozwala edytować hierarchię i filtrować katalog po kategorii i jej potomkach. Pola `created_by` i `updated_by` wskazują administratora.
 
-Podstrony wykorzystują `pages`, `page_templates` i tabelę tłumaczeń o nazwie `page.translations`. `configurations` przechowuje wspólne ustawienia jako pary klucz i wartość. Aktualny panel edycji obejmuje gry i kategorie. Edytory podstron oraz konfiguracji są kolejnym etapem.
+Podstrony wykorzystują `pages`, `page_templates` i `page_translations`. `configurations` przechowuje wspólne ustawienia jako pary klucz i wartość. Aktualny panel obejmuje gry, kategorie i dodawanie języków. Edytory podstron, konfiguracji i tłumaczeń interfejsu są kolejnym etapem.
 
 ## Testy
 

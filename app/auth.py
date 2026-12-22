@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_session
 from app.models import Administrator
-from app.site import admin_layout_context
+from app.site import admin_layout_context, resolve_request_language
 
 password_hasher = PasswordHasher()
 
@@ -88,7 +88,7 @@ AUTH_TEXT = {
 
 
 def auth_lang(request: Request) -> str:
-    return "en" if request.query_params.get("lang") == "en" else "pl"
+    return resolve_request_language(request)
 
 
 def hash_password(plain_password: str) -> str:
@@ -182,7 +182,7 @@ def require_admin(
     form_origin = request.headers.get("origin")
     site_origin = f"{request.url.scheme}://{request.url.netloc}"
     if request.method == "POST" and form_origin is not None and form_origin != site_origin:
-        raise HTTPException(403, AUTH_TEXT[lang]["wrong_origin"])
+        raise HTTPException(403, AUTH_TEXT.get(lang, AUTH_TEXT["en"])["wrong_origin"])
     
     admin = get_current_admin(request, session)
     if admin is None:
@@ -204,7 +204,7 @@ def _render_auth_page(
     **view_data
 ):
     lang = auth_lang(request)
-    text = AUTH_TEXT[lang]
+    text = AUTH_TEXT.get(lang, AUTH_TEXT["en"])
     return request.app.state.templates.TemplateResponse(
         request=request,
         name=f"admin/{template}.html",
@@ -227,7 +227,7 @@ def login_page(request: Request, session: DatabaseSession, status: str = ""):
             request.url_for("admin_games").include_query_params(lang=lang),
             status_code=303
         )
-    text = AUTH_TEXT[lang]
+    text = AUTH_TEXT.get(lang, AUTH_TEXT["en"])
     message = text.get(status) if status in {"logged_out", "password_reset_success", "password_changed"} else None
     return _render_auth_page(request, "login", "login_title", message=message, email="")
 
@@ -235,7 +235,7 @@ def login_page(request: Request, session: DatabaseSession, status: str = ""):
 @router.post("/login", name="admin_login_submit")
 async def login_submit(request: Request, session: DatabaseSession):
     lang = auth_lang(request)
-    text = AUTH_TEXT[lang]
+    text = AUTH_TEXT.get(lang, AUTH_TEXT["en"])
     form = await request.form()
     email = str(form.get("email", "")).strip().lower()
     password = str(form.get("password", ""))
@@ -289,7 +289,7 @@ def reset_password_page(request: Request):
 @router.post("/reset-password", name="admin_reset_password_submit")
 async def reset_password_submit(request: Request, session: DatabaseSession):
     lang = auth_lang(request)
-    text = AUTH_TEXT[lang]
+    text = AUTH_TEXT.get(lang, AUTH_TEXT["en"])
     form = await request.form()
     email = str(form.get("email", "")).strip().lower()
     
@@ -316,7 +316,7 @@ async def reset_password_submit(request: Request, session: DatabaseSession):
 @router.get("/reset-password/{token}", name="admin_reset_password_confirm")
 def reset_password_confirm_page(request: Request, session: DatabaseSession, token: str):
     lang = auth_lang(request)
-    text = AUTH_TEXT[lang]
+    text = AUTH_TEXT.get(lang, AUTH_TEXT["en"])
     admin = _resolve_reset_token(session, token)
     if admin is None:
         return _render_auth_page(
@@ -330,7 +330,7 @@ def reset_password_confirm_page(request: Request, session: DatabaseSession, toke
 @router.post("/reset-password/{token}", name="admin_reset_password_confirm_submit")
 async def reset_password_confirm_submit(request: Request, session: DatabaseSession, token: str):
     lang = auth_lang(request)
-    text = AUTH_TEXT[lang]
+    text = AUTH_TEXT.get(lang, AUTH_TEXT["en"])
     admin = _resolve_reset_token(session, token)
     if admin is None:
         return _render_auth_page(
@@ -372,7 +372,7 @@ async def change_password_submit(
     admin: Annotated[Administrator, Depends(require_admin)]
 ):
     lang = auth_lang(request)
-    text = AUTH_TEXT[lang]
+    text = AUTH_TEXT.get(lang, AUTH_TEXT["en"])
     form = await request.form()
     current_password = str(form.get("current_password", ""))
     new_password = str(form.get("new_password", ""))

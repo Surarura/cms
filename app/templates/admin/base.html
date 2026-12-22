@@ -4,7 +4,7 @@
 
 {% block section_nav %}
     <nav class="admin-nav d-flex flex-wrap align-items-center gap-2" aria-label="{{ admin_text.sections }}">
-        {% for section in ('games', 'categories') %}
+        {% for section in ('games', 'categories', 'languages') %}
             <a href="{{ url_for('admin_' ~ section).include_query_params(lang=lang) }}"
                {% if admin_section == section %}aria-current="page"{% endif %}>{{ admin_text[section] }}</a>
         {% endfor %}

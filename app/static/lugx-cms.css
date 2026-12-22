@@ -6,21 +6,17 @@
     padding-right: 12px;
 }
 
-.header-area .main-nav .nav li.cms-lang-item a {
-    display: inline-block;
-    padding: 0 10px;
-    height: 30px;
-    line-height: 30px;
+.cms-language-select {
+    width: 76px;
+    height: 34px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 20px;
+    background-color: #fff;
+    color: #0071f8;
     font-size: 12px;
     font-weight: 700;
-    border-radius: 15px;
-    background-color: rgba(255, 255, 255, 0.14);
-    color: #fff;
-}
-
-.header-area .main-nav .nav li.cms-lang-item a.active {
-    background-color: #fff !important;
-    color: #0071f8 !important;
+    cursor: pointer;
 }
 
 .header-area .main-nav .nav li.has-sub {
@@ -221,11 +217,7 @@ footer.cms-footer .cms-footer-contact {
         justify-content: center;
         background-color: #fff;
     }
-    .header-area .main-nav .nav li.cms-lang-item a {
-        background-color: #eee !important;
-        color: #1e1e1e !important;
-    }
-    .header-area .main-nav .nav li.cms-lang-item a.active {
+    .cms-language-select {
         background-color: #0071f8 !important;
         color: #fff !important;
     }
