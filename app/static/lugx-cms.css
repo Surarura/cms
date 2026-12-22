@@ -187,6 +187,8 @@
 .cms-admin-wrapper {
     padding-top: 140px;
     padding-bottom: 40px;
+    flex: 1 0 auto;
+    width: 100%;
 }
 
 .cms-admin-box {
@@ -200,6 +202,8 @@
 footer.cms-footer {
     padding: 35px 0 25px;
     min-height: auto;
+    margin-top: auto !important;
+    margin-bottom: 0 !important;
 }
 
 footer.cms-footer p {
@@ -305,4 +309,46 @@ footer.cms-footer .cms-footer-contact {
 .cms-rich-text ol li {
     list-style-type: decimal !important;
     display: list-item !important;
+}
+
+/* Stopka zawsze przyklejona do dołu okna przy krótkiej treści */
+html {
+    height: 100%;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    height: auto;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* Niebieskie tło nagłówka w panelu CMS niezależnie od scrolla w custom.js */
+.header-area.cms-admin-header {
+    background-color: #0071f8 !important;
+    border-radius: 0 0 25px 25px;
+    height: 80px !important;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0;
+    right: 0;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.15) !important;
+}
+
+.header-area.cms-admin-header .main-nav {
+    margin-top: 0 !important;
+}
+
+.header-area.cms-admin-header .logo {
+    margin-top: 18px !important;
+}
+
+.header-area.cms-admin-header .logo img {
+    max-width: 110px;
+}
+
+.header-area.cms-admin-header .nav {
+    margin-top: 20px !important;
 }

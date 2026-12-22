@@ -3,8 +3,10 @@ from decimal import Decimal
 from sqlalchemy import Engine, select, text
 from sqlalchemy.orm import Session
 
+from app.auth import hash_password
 from app.database import engine
 from app.models import (
+    Administrator,
     Base,
     Category,
     CategoryTranslation,
@@ -17,11 +19,13 @@ from app.models import (
     PageTranslation,
 )
 
+DEFAULT_ADMIN_EMAIL = "admin@gmail.com"
+DEFAULT_ADMIN_PASSWORD = "admin123"
+
 DEMO_LANGUAGES: list[tuple[str, str]] = [
     ("pl", "Polski"),
     ("en", "English"),
 ]
-
 
 DEMO_CONFIGS: list[tuple[str, str, str]] = [
     ("site_name", "LUGX", "Nazwa sklepu wyświetlana w logo i stopce."),
@@ -66,16 +70,40 @@ DEMO_CONFIGS: list[tuple[str, str, str]] = [
 ]
 
 
-def _seed_site_defaults_in_session(session: Session) -> None:
+def _ensure_default_admin(session: Session) -> Administrator:
+    admin = session.scalar(select(Administrator).order_by(Administrator.administrator_id).limit(1))
+    if admin is None:
+        admin = Administrator(
+            email=DEFAULT_ADMIN_EMAIL,
+            password_hash=hash_password(DEFAULT_ADMIN_PASSWORD),
+            session_version=1,
+            is_active=True
+        )
+        session.add(admin)
+        session.flush()
+    return admin
+
+
+def _seed_site_defaults_in_session(session: Session) -> Administrator:
+    admin = _ensure_default_admin(session)
+    admin_id = admin.administrator_id
+    
     for code, name in DEMO_LANGUAGES:
         if session.get(Language, code) is None:
-            session.add(Language(language_code=code, name=name))
+            session.add(Language(language_code=code, name=name, created_by=admin_id))
     session.flush()
 
     for key, value, description in DEMO_CONFIGS:
         existing_setting = session.scalar(select(Configuration).where(Configuration.config_key == key))
         if existing_setting is None:
-            session.add(Configuration(config_key=key, config_value=value, description=description))
+            session.add(
+                Configuration(
+                    config_key=key, 
+                    config_value=value, 
+                    description=description,
+                    created_by=admin_id
+                )
+            )
 
     default_template = session.scalar(select(PageTemplate).where(PageTemplate.template_key == "default"))
     if default_template is None:
@@ -97,6 +125,7 @@ def _seed_site_defaults_in_session(session: Session) -> None:
                 is_published=True,
                 is_visible=True,
                 menu_order=1,
+                created_by=admin_id,
                 translations=[
                     PageTranslation(
                         language_code="pl",
@@ -110,6 +139,7 @@ def _seed_site_defaults_in_session(session: Session) -> None:
                             "Dbamy o przejrzysty podział na gatunki, szybkie wyszukiwanie oraz "
                             "obsługę wielu wersji językowych."
                         ),
+                        created_by=admin_id
                     ),
                     PageTranslation(
                         language_code="en",
@@ -123,10 +153,12 @@ def _seed_site_defaults_in_session(session: Session) -> None:
                             "We focus on clear genre organization, fast filtering, and full "
                             "multi-language support."
                         ),
+                        created_by=admin_id
                     ),
                 ],
             )
         )
+    return admin
 
 
 def ensure_site_defaults(db_engine: Engine) -> None:
@@ -140,35 +172,39 @@ def seed_demo(db_engine: Engine) -> bool:
     with Session(db_engine) as session, session.begin():
         session.execute(text("BEGIN IMMEDIATE"))
         Base.metadata.create_all(session.connection())
+        admin = _seed_site_defaults_in_session(session)
+        admin_id = admin.administrator_id
+
         if session.scalar(select(Game.game_id).limit(1)) is not None:
             return False
         if session.scalar(select(Category.category_id).limit(1)) is not None:
             return False
 
-        _seed_site_defaults_in_session(session)
-
         role_playing = Category(
             display_order=1,
             is_featured=True,
+            created_by=admin_id,
             translations=[
-                CategoryTranslation(language_code="pl", name="Gry fabularne"),
-                CategoryTranslation(language_code="en", name="Role-playing"),
+                CategoryTranslation(language_code="pl", name="Gry fabularne", created_by=admin_id),
+                CategoryTranslation(language_code="en", name="Role-playing", created_by=admin_id),
             ],
         )
         adventure = Category(
             display_order=2,
             is_featured=True,
+            created_by=admin_id,
             translations=[
-                CategoryTranslation(language_code="pl", name="Przygodowe"),
-                CategoryTranslation(language_code="en", name="Adventure"),
+                CategoryTranslation(language_code="pl", name="Przygodowe", created_by=admin_id),
+                CategoryTranslation(language_code="en", name="Adventure", created_by=admin_id),
             ],
         )
         strategy = Category(
             display_order=3,
             is_featured=True,
+            created_by=admin_id,
             translations=[
-                CategoryTranslation(language_code="pl", name="Strategiczne"),
-                CategoryTranslation(language_code="en", name="Strategy"),
+                CategoryTranslation(language_code="pl", name="Strategiczne", created_by=admin_id),
+                CategoryTranslation(language_code="en", name="Strategy", created_by=admin_id),
             ],
         )
         session.add_all(
@@ -178,17 +214,20 @@ def seed_demo(db_engine: Engine) -> bool:
                     promotional_price=Decimal("69.90"),
                     display_order=1,
                     is_featured=True,
+                    created_by=admin_id,
                     categories=[role_playing, adventure],
                     translations=[
                         GameTranslation(
                             language_code="pl",
                             name="Wiedźmin 3",
                             description="Fabularna przygoda w otwartym świecie fantasy.",
+                            created_by=admin_id,
                         ),
                         GameTranslation(
                             language_code="en",
                             name="The Witcher 3",
                             description="A role-playing adventure in an open fantasy world.",
+                            created_by=admin_id,
                         ),
                     ],
                 ),
@@ -196,17 +235,20 @@ def seed_demo(db_engine: Engine) -> bool:
                     price=Decimal("129.90"),
                     display_order=2,
                     is_featured=True,
+                    created_by=admin_id,
                     categories=[role_playing],
                     translations=[
                         GameTranslation(
                             language_code="pl",
                             name="Cyberpunk 2077",
                             description="Opowieść fabularna rozgrywająca się w Night City.",
+                            created_by=admin_id,
                         ),
                         GameTranslation(
                             language_code="en",
                             name="Cyberpunk 2077",
                             description="A role-playing story set in Night City.",
+                            created_by=admin_id,
                         ),
                     ],
                 ),
@@ -214,17 +256,20 @@ def seed_demo(db_engine: Engine) -> bool:
                     price=Decimal("59.90"),
                     display_order=3,
                     is_featured=True,
+                    created_by=admin_id,
                     categories=[strategy],
                     translations=[
                         GameTranslation(
                             language_code="pl",
                             name="Cywilizacja VI",
                             description="Turowa strategia o rozwoju cywilizacji.",
+                            created_by=admin_id,
                         ),
                         GameTranslation(
                             language_code="en",
                             name="Civilization VI",
                             description="A turn-based strategy game about building a civilization.",
+                            created_by=admin_id,
                         ),
                     ],
                 ),
@@ -235,7 +280,7 @@ def seed_demo(db_engine: Engine) -> bool:
 
 if __name__ == "__main__":
     if seed_demo(engine):
-        print("Zapisano trzy gry demonstracyjne oraz domyślną konfigurację i podstronę O nas.")
+        print(f"Zapisano dane demonstracyjne. Admin: {DEFAULT_ADMIN_EMAIL} / {DEFAULT_ADMIN_PASSWORD}")
     else:
         ensure_site_defaults(engine)
-        print("Katalog zawiera już gry lub kategorie. Uzupełniono brakującą konfigurację i podstrony.")
+        print("Katalog zawiera już gry lub kategorie. Uzupełniono brakujące domyślne dane.")

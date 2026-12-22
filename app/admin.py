@@ -10,35 +10,18 @@ from sqlalchemy.orm import Session, selectinload
 from starlette.datastructures import FormData, UploadFile
 
 from app.admin_text import ADMIN_TEXT
+from app.auth import require_admin
 from app.database import get_session
 from app.media import remove_uploaded_image, sanitize_description_html, save_uploaded_image
-from app.models import Category, Game, GameTranslation, Language
+from app.models import Administrator, Category, Game, GameTranslation, Language
 from app.site import DEFAULT_LANGUAGES, admin_layout_context, load_languages
 
 GAME_SCALAR_FIELDS = ("price", "promotional_price", "display_order")
 SAVED_STATUSES = {"created", "updated", "deleted"}
-LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
 
 def selected_language(request: Request) -> str:
     return "en" if request.query_params.get("lang") == "en" else "pl"
-
-
-def is_local(request: Request) -> bool:
-    return (
-        request.client is not None
-        and request.client.host in LOCAL_HOSTS
-        and request.url.hostname in LOCAL_HOSTS
-    )
-
-
-def require_local(request: Request):
-    if not is_local(request):
-        raise HTTPException(403, ADMIN_TEXT[selected_language(request)]["local_only"])
-    form_origin = request.headers.get("origin")
-    site_origin = f"{request.url.scheme}://{request.url.netloc}"
-    if request.method == "POST" and form_origin is not None and form_origin != site_origin:
-        raise HTTPException(403, ADMIN_TEXT[selected_language(request)]["wrong_origin"])
 
 
 async def read_form(request: Request) -> FormData:
@@ -48,10 +31,11 @@ async def read_form(request: Request) -> FormData:
 
 router = APIRouter(
     prefix="/admin/games",
-    dependencies=[Depends(require_local)],
+    dependencies=[Depends(require_admin)],
     default_response_class=HTMLResponse,
 )
 DatabaseSession = Annotated[Session, Depends(get_session)]
+CurrentAdmin = Annotated[Administrator, Depends(require_admin)]
 AdminForm = Annotated[FormData, Depends(read_form)]
 
 
@@ -105,12 +89,12 @@ def back_to_list(request: Request, status: str, route: str = "admin_games") -> R
     return RedirectResponse(url, status_code=303)
 
 
-def ensure_languages(session: Session) -> list[tuple[str, str]]:
+def ensure_languages(session: Session, admin_id: int) -> list[tuple[str, str]]:
     languages = load_languages(session)
     if not session.scalars(select(Language.language_code).limit(1)).first():
         session.execute(
             insert(Language)
-            .values([{"language_code": code, "name": name} for code, name in DEFAULT_LANGUAGES])
+            .values([{"language_code": code, "name": name, "created_by": admin_id} for code, name in DEFAULT_LANGUAGES])
             .on_conflict_do_nothing(index_elements=[Language.language_code])
         )
         languages = load_languages(session)
@@ -129,13 +113,14 @@ def default_language_code(languages: list[tuple[str, str]], ui_lang: str) -> str
 def render_game_editor(
     request: Request,
     session: Session,
+    admin: Administrator,
     game: Game | None = None,
     form: FormData | None = None,
     error: str | None = None,
 ):
     lang = selected_language(request)
     text = ADMIN_TEXT[lang]
-    languages = ensure_languages(session)
+    languages = ensure_languages(session, admin.administrator_id)
     language_codes = [code for code, _ in languages]
     categories = session.scalars(
         select(Category)
@@ -230,12 +215,14 @@ def parse_display_order(value: str, text: dict[str, str]) -> int:
 async def save_game(
     request: Request,
     session: Session,
+    admin: Administrator,
     form: FormData,
     game: Game | None = None
 ):
     lang = selected_language(request)
     text = ADMIN_TEXT[lang]
-    languages = ensure_languages(session)
+    admin_id = admin.administrator_id
+    languages = ensure_languages(session, admin_id)
     language_codes = [code for code, _ in languages]
     fallback_code = default_language_code(languages, lang)
     
@@ -277,7 +264,7 @@ async def save_game(
             raise ValueError(text["invalid_categories"])
         for code in language_codes:
             name, description = raw_names[code], raw_description[code]
-            if len(name) > 50:
+            if len(name) > 60:
                 raise ValueError(text["name_length"].format(code=code.upper()))
             if description and not name:
                 raise ValueError(text["description_needs_name"].format(code=code.upper()))
@@ -294,12 +281,14 @@ async def save_game(
     except ValueError as error:
         if new_image_path:
             remove_uploaded_image(new_image_path)
-        return render_game_editor(request, session, game, form, str(error))
+        return render_game_editor(request, session, admin, game, form, str(error))
 
     is_new = game is None
     if game is None:
-        game = Game()
+        game = Game(created_by=admin_id)
         session.add(game)
+    else:
+        game.updated_by = admin_id
     
     old_image_path = game.image_path
     if new_image_path is not None:
@@ -320,10 +309,18 @@ async def save_game(
         existing_translation = translations.get(code)
         if name:
             if existing_translation is None:
-                game.translations.append(GameTranslation(language_code=code, name=name, description=description))
+                game.translations.append(
+                    GameTranslation(
+                        language_code=code, 
+                        name=name, 
+                        description=description,
+                        created_by=admin_id
+                    )
+                )
             else:
                 existing_translation.name = name
                 existing_translation.description = description
+                existing_translation.updated_by = admin_id
         elif existing_translation is not None:
             game.translations.remove(existing_translation)
 
@@ -338,7 +335,8 @@ def list_games(request: Request, session: DatabaseSession, status: str = ""):
     lang = selected_language(request)
     text = ADMIN_TEXT[lang]
     games = session.scalars(
-        select(Game).order_by(Game.display_order, Game.game_id)
+        select(Game)
+        .order_by(Game.display_order, Game.game_id)
         .options(selectinload(Game.translations))
     ).all()
     return render_admin_page(
@@ -351,23 +349,23 @@ def list_games(request: Request, session: DatabaseSession, status: str = ""):
 
 
 @router.get("/new", name="admin_game_new")
-def new_game(request: Request, session: DatabaseSession):
-    return render_game_editor(request, session)
+def new_game(request: Request, session: DatabaseSession, admin: CurrentAdmin):
+    return render_game_editor(request, session, admin)
 
 
 @router.post("/new", name="admin_game_create")
-async def create_game(request: Request, session: DatabaseSession, form: AdminForm):
-    return await save_game(request, session, form)
+async def create_game(request: Request, session: DatabaseSession, admin: CurrentAdmin, form: AdminForm):
+    return await save_game(request, session, admin, form)
 
 
 @router.get("/{game_id}/edit", name="admin_game_edit")
-def edit_game(request: Request, session: DatabaseSession, game_id: int):
-    return render_game_editor(request, session, find_game(request, session, game_id))
+def edit_game(request: Request, session: DatabaseSession, admin: CurrentAdmin, game_id: int):
+    return render_game_editor(request, session, admin, find_game(request, session, game_id))
 
 
 @router.post("/{game_id}/edit", name="admin_game_update")
-async def update_game(request: Request, session: DatabaseSession, game_id: int, form: AdminForm):
-    return await save_game(request, session, form, find_game(request, session, game_id))
+async def update_game(request: Request, session: DatabaseSession, admin: CurrentAdmin, game_id: int, form: AdminForm):
+    return await save_game(request, session, admin, form, find_game(request, session, game_id))
 
 
 @router.get("/{game_id}/delete", name="admin_game_confirm_delete")

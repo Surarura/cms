@@ -84,7 +84,7 @@
                                         {{ ns.cat_names | join(', ') if ns.cat_names else text.uncategorized }}
                                     </span>
                                     <h4>{{ entry.name }}</h4>
-                                    {% if is_local(request) %}
+                                    {% if is_admin_authenticated(request) %}
                                         <div class="mt-2">
                                             <small>
                                                 <a href="{{ url_for('admin_game_edit', game_id=entry.game_id).include_query_params(lang=lang) }}"

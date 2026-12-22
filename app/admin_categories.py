@@ -8,6 +8,7 @@ from starlette.datastructures import FormData, UploadFile
 from app.admin import (
     SAVED_STATUSES,
     AdminForm,
+    CurrentAdmin,
     DatabaseSession,
     back_to_list,
     default_language_code,
@@ -15,16 +16,16 @@ from app.admin import (
     ensure_languages,
     parse_display_order,
     render_admin_page,
-    require_local,
     selected_language,
 )
 from app.admin_text import ADMIN_TEXT
+from app.auth import require_admin
 from app.media import remove_uploaded_image, save_uploaded_image
-from app.models import Category, CategoryTranslation, game_categories
+from app.models import Administrator, Category, CategoryTranslation, game_categories
 
 router = APIRouter(
     prefix="/admin/categories",
-    dependencies=[Depends(require_local)],
+    dependencies=[Depends(require_admin)],
     default_response_class=HTMLResponse,
 )
 
@@ -57,13 +58,14 @@ def descendant_category_ids(
 def category_editor(
     request: Request,
     session: Session,
+    admin: Administrator,
     category: Category | None = None,
     form: FormData | None = None,
     error: str | None = None,
 ):
     lang = selected_language(request)
     text = ADMIN_TEXT[lang]
-    languages = ensure_languages(session)
+    languages = ensure_languages(session, admin.administrator_id)
     language_codes = [code for code, _ in languages]
     
     all_categories = session.scalars(
@@ -135,12 +137,14 @@ def category_editor(
 async def save_category(
     request: Request, 
     session: Session, 
+    admin: Administrator,
     form: FormData, 
     category: Category | None = None
 ):
     lang = selected_language(request)
     text = ADMIN_TEXT[lang]
-    languages = ensure_languages(session)
+    admin_id = admin.administrator_id
+    languages = ensure_languages(session, admin_id)
     language_codes = [code for code, _ in languages]
     fallback_code = default_language_code(languages, lang)
     
@@ -198,12 +202,14 @@ async def save_category(
     except ValueError as error:
         if new_image_path:
             remove_uploaded_image(new_image_path)
-        return category_editor(request, session, category, form, str(error))
+        return category_editor(request, session, admin, category, form, str(error))
     
     is_new = category is None
     if category is None:
-        category = Category()
+        category = Category(created_by=admin_id)
         session.add(category)
+    else:
+        category.updated_by = admin_id
         
     old_image_path = category.image_path
     if new_image_path is not None:
@@ -221,8 +227,9 @@ async def save_category(
         if name:
             if existing is not None:
                 existing.name = name
+                existing.updated_by = admin_id
             else:
-                category.translations.append(CategoryTranslation(language_code=code, name=name))
+                category.translations.append(CategoryTranslation(language_code=code, name=name, created_by=admin_id))
         elif existing is not None:
             category.translations.remove(existing)
             
@@ -305,23 +312,23 @@ def list_categories(request: Request, session: DatabaseSession, status: str = ""
 
 
 @router.get("/new", name="admin_category_new")
-def new_category(request: Request, session: DatabaseSession):
-    return category_editor(request, session)
+def new_category(request: Request, session: DatabaseSession, admin: CurrentAdmin):
+    return category_editor(request, session, admin)
 
 
 @router.post("/new", name="admin_category_create")
-async def create_category(request: Request, session: DatabaseSession, form: AdminForm):
-    return await save_category(request, session, form)
+async def create_category(request: Request, session: DatabaseSession, admin: CurrentAdmin, form: AdminForm):
+    return await save_category(request, session, admin, form)
 
 
 @router.get("/{category_id}/edit", name="admin_category_edit")
-def edit_category(request: Request, session: DatabaseSession, category_id: int):
-    return category_editor(request, session, find_category(request, session, category_id))
+def edit_category(request: Request, session: DatabaseSession, admin: CurrentAdmin, category_id: int):
+    return category_editor(request, session, admin, find_category(request, session, category_id))
 
 
 @router.post("/{category_id}/edit", name="admin_category_update")
-async def update_category(request: Request, session: DatabaseSession, category_id: int, form: AdminForm):
-    return await save_category(request, session, form, find_category(request, session, category_id))
+async def update_category(request: Request, session: DatabaseSession, admin: CurrentAdmin, category_id: int, form: AdminForm):
+    return await save_category(request, session, admin, form, find_category(request, session, category_id))
 
 
 @router.get("/{category_id}/delete", name="admin_category_confirm_delete")

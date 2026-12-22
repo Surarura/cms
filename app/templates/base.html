@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="{{ url_for('static', path='lugx/assets/css/templatemo-lugx-gaming.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', path='lugx/assets/css/animate.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', path='site.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', path='lugx-cms.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='lugx-cms.css') }}?v=2">
 </head>
 <body>
     <div id="js-preloader" class="js-preloader">
@@ -35,7 +35,7 @@
         </div>
     </div>
 
-    <header class="header-area header-sticky {% if is_admin_view %}background-header{% endif %}">
+    <header class="header-area header-sticky {% if is_admin_view %}background-header cms-admin-header{% endif %}">
         <div class="container">
             <div class="row">
                 <div class="col-12">
@@ -89,10 +89,17 @@
                                        class="{% if lang == code %}active{% endif %}">{{ code | upper }}</a>
                                 {% endfor %}
                             </li>
-                            {% if is_local(request) %}
+                            {% if is_admin_authenticated(request) %}
                                 <li>
                                     <a href="{{ url_for('admin_games').include_query_params(lang=lang) }}"
                                        class="{% if is_admin_view %}active{% endif %}">{{ nav.manage }}</a>
+                                </li>
+                            {% else %}
+                                <li>
+                                    <a href="{{ url_for('admin_login').include_query_params(lang=lang) }}"
+                                       class="{% if is_admin_view %}active{% endif %}">
+                                        {{ 'Zaloguj' if lang == 'pl' else 'Sign In' }}
+                                    </a>
                                 </li>
                             {% endif %}
                         </ul>
